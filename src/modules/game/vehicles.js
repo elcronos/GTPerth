@@ -140,7 +140,7 @@ export class Car {
     this.radius = this.K.L / 2;
   }
   get speed() { return this.vx * Math.cos(this.h) + this.vz * Math.sin(this.h); }
-  place(x, z, h) { this.x = x; this.z = z; this.h = h; this.vx = this.vz = this.w = 0; this.y = heightAt(x, z); this.sync(0); }
+  place(x, z, h) { this.x = x; this.z = z; this.h = h; this.vx = this.vz = this.w = 0; this.y = heightAt(x, z); this.pitch = this.roll = 0; this.lastVf = undefined; this.sync(0); }
   update(dt) {
     const K = this.K;
     const fx = Math.cos(this.h), fz = Math.sin(this.h);
@@ -200,9 +200,10 @@ export class Car {
       const tp = Math.atan2(hf - hb, K.wb), tr = Math.atan2(hl - hr, K.W);
       // weight transfer from accel / cornering
       const vf = this.speed;
-      const accP = dt > 0 ? (vf - (this.lastVf ?? vf)) / dt : 0; this.lastVf = vf;
+      const accP = dt > 0 ? Math.max(-12, Math.min(12, (vf - (this.lastVf ?? vf)) / dt)) : 0; this.lastVf = vf;   // clamped: a spawn/teleport is not a 100 g brake
       this.pitch += (tp - accP * 0.006 - this.pitch) * Math.min(1, 8 * dt || 1);
       this.roll += (tr + this.w * vf * 0.004 - this.roll) * Math.min(1, 8 * dt || 1);
+      const lim = this.ai ? 0.05 : 0.14; this.pitch = Math.max(-lim, Math.min(lim, this.pitch)); this.roll = Math.max(-lim, Math.min(lim, this.roll));
     }
     this.root.position.set(this.x, this.y, this.z);
     this.root.rotation.set(0, 0, 0);
