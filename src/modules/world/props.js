@@ -42,7 +42,7 @@ function palmGeo(seed, H = 14, lo = false) {
       const t = sgi / segs, r = t * L, y = y0 + Math.sin(t * 1.6) * lift - droop * t * t * 2.8;
       const cx = top[0] + dir[0] * r, cz = top[2] + dir[1] * r, cy = top[1] + y;
       const sx = -dir[1] * W * 0.5 * (1 - 0.6 * t), sz = dir[0] * W * 0.5 * (1 - 0.6 * t);
-      cards.p.push(cx - sx, cy, cz - sz, cx + sx, cy, cz + sz); cards.n.push(0, 1, 0, 0, 1, 0); cards.u.push(0, t, 1, t);
+      cards.p.push(cx - sx, cy, cz - sz, cx + sx, cy, cz + sz); { const nx = cx - top[0], ny = cy - top[1] + 1.2, nz = cz - top[2], nl = Math.hypot(nx, ny, nz) || 1; cards.n.push(nx / nl, ny / nl, nz / nl, nx / nl, ny / nl, nz / nl); }   // crown-sphere normals: fronds shade as one round head, no white sky glints cards.u.push(0, t, 1, t);
       cards.c.push(...col, ...col);
       if (sgi > 0) { const b = base + (sgi - 1) * 2; cards.i.push(b, b + 1, b + 2, b + 1, b + 3, b + 2); }
     }
@@ -105,8 +105,8 @@ export function create(G, { mats, roads, footprints = [], lamps = [] }) {
   group.add(createAttractions(G, { mats, colliders, lamps }).group);   // Venetian carousel + BHP water park (eqattractions.js)
   // ----- trees
   const leafTex = leafTexture({ size: 256, seed: 5, kind: 'broad' });
-  const euTex = leafTexture({ size: 256, seed: 7, kind: 'needle', leaves: 200 });
-  const leafMat = (tex, tint) => { const m = new MeshStandardMaterial({ map: tex, alphaTest: 0.45, side: DoubleSide, vertexColors: true, roughness: 0.75, color: new Color(tint) }); foliagePatch(m, { trans: 0.22 }); m.name = 'leaves'; return m; };
+  const euTex = leafTexture({ size: 256, seed: 7, kind: 'lance', leaves: 150 });   // lanceolate gum leaves (needles read as pine)
+  const leafMat = (tex, tint) => { const m = new MeshStandardMaterial({ map: tex, alphaTest: 0.45, side: DoubleSide, vertexColors: true, roughness: 0.88, envMapIntensity: 0.35, color: new Color(tint) }); foliagePatch(m, { trans: 0.22 }); m.name = 'leaves'; return m; };
   const barkMat = () => {
     const m = new MeshStandardMaterial({ color: 0x6f655a, roughness: 0.9, vertexColors: true }); m.name = 'bark';
     patch(m, 'bark-mottle', (sh) => {   // plane-tree camouflage patches + eucalypt streaks + darker root flare, no textures
@@ -121,24 +121,37 @@ export function create(G, { mats, roads, footprints = [], lamps = [] }) {
     return lampReceive(m);
   };
   const plane = treeGeo({ seed: 3, height: 12, trunkR: 0.3, branches: 10, leafSize: 2.0, density: 1.6 });
-  const euc = treeGeo({ seed: 8, height: 16, trunkR: 0.34, branches: 8, leafSize: 2.0, density: 1.1, lean: 0.9 });
-  const euc2 = treeGeo({ seed: 12, height: 11, trunkR: 0.25, branches: 7, leafSize: 1.7, density: 1.3, lean: 0.7 });
+  const euc = treeGeo({ seed: 8, height: 16, trunkR: 0.34, branches: 9, leafSize: 2.3, density: 1.1, lean: 1.1, fill: 4, tipCards: 14 });   // open, clumped eucalypt crown with sky gaps
+  const euc2 = treeGeo({ seed: 12, height: 11, trunkR: 0.25, branches: 8, leafSize: 1.9, density: 1.3, lean: 0.9, fill: 5, tipCards: 13 });
   const lineTrees = (P, spacing, off, oneSide) => { const pts = []; for (let i = 0; i < P.length - 1; i++) { const a = P[i], b = P[i + 1]; const L = Math.hypot(b[0] - a[0], b[1] - a[1]); const tx = (b[0] - a[0]) / L, tz = (b[1] - a[1]) / L; for (let d = spacing / 2; d < L; d += spacing) for (const s of (oneSide ? [1] : [-1, 1])) pts.push(a[0] + tx * d + tz * off * s, a[1] + tz * d - tx * off * s); } return pts; };
   // London planes on Barrack Street + The Esplanade, Moreton Bay fig-like big trees around One The Esplanade
   const planePts = []; for (const r of ROADS) { if ((r.cls !== 'p' && r.cls !== 's') || r.oneway && r.lanes < 2 || !r.pts.some((p) => p[1] < -150 && p[1] > -900 && p[0] > -450 && p[0] < 650)) continue; planePts.push(...lineTrees(r.pts, 18, r.w / 2 + 2.2, r.oneway)); }
   { const ok = []; for (let i = 0; i < planePts.length; i += 2) if (!nearRoad(planePts[i], planePts[i + 1])) ok.push(planePts[i], planePts[i + 1]); planePts.length = 0; planePts.push(...ok); }   // never in a carriageway
   const inFoot = (x, z) => footprints.some((f) => { const P = f.pts; let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { if ((P[i][1] > z) !== (P[j][1] > z) && x < ((P[j][0] - P[i][0]) * (z - P[i][1])) / (P[j][1] - P[i][1]) + P[i][0]) c = !c; } return c; });
   const keep = (arr, pad = 0) => { const o = []; for (let i = 0; i < arr.length; i += 2) if (!inFoot(arr[i], arr[i + 1]) && !inFoot(arr[i] + pad, arr[i + 1]) && !inFoot(arr[i] - pad, arr[i + 1]) && !inFoot(arr[i], arr[i + 1] + pad) && !inFoot(arr[i], arr[i + 1] - pad)) o.push(arr[i], arr[i + 1]); return o; };
-  const pm = leafMat(leafTex, 0x9aa476), pb = barkMat();
-  nr((scatter(G, { parts: [{ geo: plane.trunk, material: pb }, { geo: plane.leaves, material: pm }], points: keep(planePts, 1.2), heightAt, scale: [0.85, 1.15], tint: { color: 0xffffff, l: 0.08 }, fade: [380, 520], cell: 60, seed: 4, sway: { amp: 0.06, freq: 0.9, height: 12 } }).group));
+  const pm = leafMat(leafTex, 0x7c8c52), pb = barkMat();
+  // avenue variety: jitter along the kerb, skip ~12% of slots, two crown archetypes, wide size range
+  const plane2 = treeGeo({ seed: 17, height: 10.5, trunkR: 0.27, branches: 12, leafSize: 1.9, density: 1.9, lean: 0.6 });
+  const pk = keep(planePts, 1.2), pA = [], pB = [];
+  for (let i = 0; i < pk.length; i += 2) { const r = rng(); if (r < 0.12) continue; const jx = (rng() - 0.5) * 2.4, jz = (rng() - 0.5) * 2.4; if (nearRoad(pk[i] + jx, pk[i + 1] + jz)) { (r < 0.56 ? pA : pB).push(pk[i], pk[i + 1]); continue; } (r < 0.56 ? pA : pB).push(pk[i] + jx, pk[i + 1] + jz); }
+  nr((scatter(G, { parts: [{ geo: plane.trunk, material: pb }, { geo: plane.leaves, material: pm }], points: pA, heightAt, scale: [0.75, 1.3], tint: { color: 0xffffff, l: 0.12, h: 0.025 }, fade: [380, 520], cell: 60, seed: 4, sway: { amp: 0.06, freq: 0.9, height: 12 } }).group));
+  nr((scatter(G, { parts: [{ geo: plane2.trunk, material: pb }, { geo: plane2.leaves, material: pm }], points: pB, heightAt, scale: [0.8, 1.35], tint: { color: 0xffffff, l: 0.12, h: 0.03 }, fade: [380, 520], cell: 60, seed: 14, sway: { amp: 0.06, freq: 0.8, height: 11 } }).group));
+  // tree pits: cast-iron grate frame over dark mulch, with a low shrub ring on some
+  { const k = new Kit(); k.box(1.6, 0.04, 1.6, 'mulch', { at: [0, 0.0, 0], r: 0.005 });
+    for (const [x, z, w, d] of [[0, 0.75, 1.6, 0.1], [0, -0.75, 1.6, 0.1], [0.75, 0, 0.1, 1.6], [-0.75, 0, 0.1, 1.6]]) k.box(w, 0.05, d, 'grate', { at: [x, 0.015, z], r: 0.005 });
+    const pitM = []; for (const arr of [pA, pB]) for (let i = 0; i < arr.length; i += 2) pitM.push(M(arr[i], heightAt(arr[i], arr[i + 1]) + 0.01, arr[i + 1], 0));
+    nr(instanced(G, k, { ...mats, mulch: new MeshStandardMaterial({ color: 0x2f2620, roughness: 0.97, vertexColors: true }), grate: new MeshStandardMaterial({ color: 0x2b2a28, roughness: 0.55, metalness: 0.5, vertexColors: true }) }, pitM, 'tree-pits'));
+    const shrubRing = bushGeo({ seed: 41, radius: 0.75, height: 0.7, cards: 22, leafSize: 0.45 });
+    const ringPts = []; for (const arr of [pA, pB]) for (let i = 0; i < arr.length; i += 2) if (rng() < 0.4) ringPts.push(arr[i], arr[i + 1]);
+    nr((scatter(G, { parts: [{ geo: shrubRing, material: leafMat(leafTex, 0x4f6a32) }], points: ringPts, heightAt, scale: [0.8, 1.2], tint: { color: 0xffffff, l: 0.1 }, fade: [140, 200], cell: 60, seed: 44 }).group)); }
   // eucalypts: Kings Park bushland (dense), foreshores, Langley Park, South Perth park
   const eucPts = poissonDisk({ x0: -2000, z0: -950, w: 1350, h: 1700, r: 11, rng, accept: (x, z) => { const h = heightAt(x, z); return h > 7 && isLand(x, z) && Math.hypot(x - PLACES.warMemorial[0], z - PLACES.warMemorial[1]) > 70 && !nearRoad(x, z) && !inFoot(x, z); } });
   const parkPts = poissonDisk({ x0: -900, z0: 520, w: 2900, h: 1300, r: 24, rng, accept: (x, z) => isLand(x, z) && z > 520 && distPoly(x, z, SHORE_S) > 10 && distPoly(x, z, SHORE_S) < 170 && !nearRoad(x, z) && !inFoot(x, z) && !(x > -300 && x < -130 && z > 1250 && z < 1400) });
   const langPts = poissonDisk({ x0: 300, z0: -250, w: 1700, h: 900, r: 26, rng, accept: (x, z) => isLand(x, z) && distPoly(x, z, SHORE_N) < 140 && distPoly(x, z, SHORE_N) > 8 && !nearRoad(x, z) && !inFoot(x, z) });
   const foreshore = poissonDisk({ x0: -1400, z0: -350, w: 1300, h: 1000, r: 34, rng, accept: (x, z) => isLand(x, z) && heightAt(x, z) < 8 && distPoly(x, z, SHORE_N) < 120 && !nearRoad(x, z) && !inFoot(x, z) });
-  const em = leafMat(euTex, 0x6a7450), eb = barkMat(); eb.color.set(0x8a7e6e);   // eucalypt olive / grey-green (photo-matched)
+  const em = leafMat(euTex, 0x7a8762), eb = barkMat(); eb.color.set(0xb8ad98);   // grey-green crowns on pale smooth trunks   // eucalypt olive / grey-green (photo-matched)
   group.add(scatter(G, { parts: [{ geo: euc.trunk, material: eb }, { geo: euc.leaves, material: em }], points: [...eucPts, ...parkPts.slice(0, Math.floor(parkPts.length / 4) * 2)], heightAt, scale: [0.7, 1.3], tint: { color: 0xffffff, l: 0.1, h: 0.02 }, fade: hiT ? [900, 1250] : [600, 900], cell: 80, seed: 8, sway: { amp: 0.05, freq: 0.7, height: 16 } }).group);
-  const em2 = leafMat(euTex, 0x6a7650), eb2 = barkMat(); eb2.color.set(0x7a6f62);
+  const em2 = leafMat(euTex, 0x748260), eb2 = barkMat(); eb2.color.set(0xa89c88);
   group.add(scatter(G, { parts: [{ geo: euc2.trunk, material: eb2 }, { geo: euc2.leaves, material: em2 }], points: [...langPts, ...foreshore, ...parkPts.slice(Math.floor(parkPts.length / 4) * 2)], heightAt, scale: [0.65, 1.6], tint: { color: 0xffffff, l: 0.2, h: 0.03 }, fade: [700, 1000], cell: 80, seed: 9, sway: { amp: 0.05, freq: 0.8, height: 11 } }).group);
   // Kings Park bushland as photographed from the city: a closed, lumpy olive canopy over the whole of Mount Eliza
   // and the escarpment, with a dark shrub understorey. Dense low-cost canopy clumps fill between the full trees.
@@ -160,7 +173,7 @@ export function create(G, { mats, roads, footprints = [], lamps = [] }) {
   const cb2 = barkMat(); cb2.color.set(0x6e6458);
   group.add(scatter(G, { parts: [{ geo: stem, material: cb2 }, { geo: clump, material: leafMat(euTex, 0x66744c) }], points: spTrees, heightAt, scale: [0.8, 1.6], scaleY: [0.9, 1.5], tint: { color: 0xffffff, l: 0.14, h: 0.03 }, fade: [900, 1300], cell: 120, seed: 31 }).group);
   // Washingtonia palms: Barrack Square, Riverside Drive median, Mends Street, South Perth Esplanade
-  const fm = new MeshStandardMaterial({ map: frondTexture(), alphaTest: 0.4, side: DoubleSide, vertexColors: true, roughness: 0.7 }); foliagePatch(fm, { trans: 0.10 }); fm.color.set(0x8a9862); fm.name = 'fronds';
+  const fm = new MeshStandardMaterial({ map: frondTexture(), alphaTest: 0.4, side: DoubleSide, vertexColors: true, roughness: 0.86, envMapIntensity: 0.3 }); foliagePatch(fm, { trans: 0.05 }); fm.color.set(0x74844e); fm.name = 'fronds';
   const trunkMat = (H) => {
     const tm = new MeshStandardMaterial({ color: 0x8c7c68, roughness: 0.95, vertexColors: true }); tm.name = 'palm-trunk';
     patch(tm, 'palm-rings' + H, (sh) => {   // leaf-scar rings every ~16 cm + vertical fibre (instanced: object-space height)
@@ -215,7 +228,7 @@ export function create(G, { mats, roads, footprints = [], lamps = [] }) {
   // ground and road shaders multiply by their own albedo (keeps the paving texture; no extra draw call)
   {
     const N = 2048, box = [-2000, -1300, 4100, 3600], data = new Uint8Array(N * N);
-    const pp = new Vector3(), qq = new Quaternion(), ss = new Vector3(), sig = 3.8;
+    const pp = new Vector3(), qq = new Quaternion(), ss = new Vector3(), sig = 3.4;
     const tx = (x) => ((x - box[0]) / box[2]) * N, tz = (z) => ((z - box[1]) / box[3]) * N, px = box[2] / N;
     const R = Math.ceil((sig * 2.6) / px);
     for (const [x, y, z] of lamps) ghostLamps.push(M(x - 0.55, y, z, 0));   // landmark lanterns (Mends jetty) light the decks too

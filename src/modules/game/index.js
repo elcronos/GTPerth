@@ -391,6 +391,10 @@ export async function create(G, { input, world, fx, quality }) {
     debugBusted: () => fail('busted'),
     boardFerry: () => { player.teleport(14, -126, Math.PI / 2); enterVehicle(ferry); },
     teleport: (x, z) => player.teleport(x, z, player.yaw),
+    leaveVehicle: () => { if (player.vehicle) exitVehicle(true); },
+    drive: (x, z, yaw) => {   // photo/debug: put the player behind the wheel of a traffic car at (x, z) facing yaw
+      const c = traffic.cars.filter((q) => q.ai && q.K).sort((a, b) => Math.hypot(b.x - x, b.z - z) - Math.hypot(a.x - x, a.z - z))[0]; if (!c) return false;
+      c.place(x, z, Math.PI / 2 - yaw); player.teleport(x, z, yaw); enterVehicle(c); return true; },
     groundY: (x, z) => groundAt(x, z, 999).y,
     start: startGame,
   };

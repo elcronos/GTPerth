@@ -37,7 +37,10 @@ export function markRoadMaterial(mat) {
       .replace('#include <uv_vertex>', '#include <uv_vertex>\nvRoad = aRoad;');
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>
-varying vec4 vRoad; float rmPaint;`)
+varying vec4 vRoad; float rmPaint; float rmPolish;
+float rmH(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float rmVN(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(rmH(i), rmH(i + vec2(1, 0)), f.x), mix(rmH(i + vec2(0, 1)), rmH(i + vec2(1, 1)), f.x), f.y); }`)
       .replace('#include <color_fragment>', `#include <color_fragment>
 {
   // (anchored after color_fragment: the material library's PBR tint runs after map_fragment and erased the paint)
@@ -57,16 +60,55 @@ varying vec4 vRoad; float rmPaint;`)
   line = max(line, (1.0 - smoothstep(0.05, 0.05 + aaw, abs(abs(ac) - (W * 0.5 - 0.35)))) * 0.85);   // edge line
   // zebra crossing flag in vRoad (along encoded crossing distance in uv.y slot is not available): handled by separate decals
   line *= jf;
+  { // ladder crossing + stop line on every junction approach (the interpolated junction distance gives a 2-4 m band)
+    float jc = (vRoad.w - lanes) / 10.0;
+    float zb = smoothstep(0.7, 0.9, jc) * (1.0 - smoothstep(4.2, 4.4, jc)) * step(4.5, W);
+    float bars = 1.0 - smoothstep(0.5 - aaw, 0.5 + aaw, abs(fract(ac / 1.1) - 0.5) * 2.0);
+    line = max(line, zb * bars * step(abs(ac), W * 0.5 - 0.3));
+    float stopL = smoothstep(4.9, 5.0, jc) * (1.0 - smoothstep(5.5, 5.6, jc)) * step(0.0, ac) * step(4.5, W);
+    line = max(line, stopL * step(abs(ac), W * 0.5 - 0.3));
+  }
   float wear = 0.75 + 0.25 * fract(sin(dot(floor(vec2(along * 2.0, ac * 6.0)), vec2(12.9898, 78.233))) * 43758.5453);
   rmPaint = line * wear;
+  // ---- macro wear (the city-street read at 5-60 m): tyre paths polished dark, oil drips down lane centres,
+  // sealed crack snakes, cut-in patch repairs, gutter grime along the kerb, broad tonal drift between pours
+  {
+    vec2 wp = vWthPos.xz;
+    float hw = W * 0.5, nl = lanes < 2.5 ? 1.0 : lanes * 0.5;
+    float lwid = max(2.6, (hw - 0.4) / nl);
+    float aac = abs(ac), inLane = mod(aac, lwid), lc = abs(inLane - lwid * 0.5);
+    float tyre = smoothstep(0.55, 0.15, abs(lc - 0.85)) * step(aac, hw - 0.5);          // two wheel paths per lane
+    float drip = smoothstep(0.45, 0.0, lc) * rmVN(vec2(along * 0.9, aac * 2.0) + 3.0);  // oil down the lane centre
+    drip = smoothstep(0.55, 0.85, drip);
+    float tone = rmVN(wp * 0.05) * 0.6 + rmVN(wp * 0.21 + 7.0) * 0.4;                    // pour-to-pour drift
+    // sealed cracks: thin dark meanders (iso-line of warped noise)
+    float cn = rmVN(wp * 0.35 + rmVN(wp * 0.9) * 1.7) - 0.5;
+    float cw = fwidth(cn); float crack = (1.0 - smoothstep(0.0, 0.004 + cw, abs(cn))) * min(1.0, 0.006 / (cw + 0.002)) * smoothstep(0.72, 0.88, rmVN(wp * 0.06 + 11.0));
+    // patch repairs: 3-7 m rectangles of fresher, darker binder in some cells
+    vec2 pc = vec2(floor(along / 6.5), floor(ac / max(lwid, 1.0)));
+    float ph = fract(sin(dot(pc, vec2(41.3, 289.1))) * 43758.5);
+    vec2 pf = vec2(fract(along / 6.5), fract(ac / max(lwid, 1.0)));
+    float patchM = step(0.86, ph) * step(0.12, pf.x) * step(pf.x, 0.78 + 0.2 * ph) * step(0.15, pf.y) * step(pf.y, 0.85) * jf;
+    float edgeD = hw - aac;
+    float gutter = smoothstep(0.9, 0.05, edgeD);
+    vec3 c = diffuseColor.rgb;
+    c *= 0.76 + 0.42 * tone;
+    c *= 1.0 - 0.16 * tyre * jf;
+    c = mix(c, c * vec3(0.55, 0.53, 0.5), drip * 0.55 * jf);
+    c = mix(c, c * vec3(0.62, 0.6, 0.6), patchM * 0.8);
+    c = mix(c, c * 0.45, crack * 0.8);
+    c = mix(c, c * vec3(0.62, 0.58, 0.52), gutter * 0.7);
+    diffuseColor.rgb = c;
+    rmPolish = tyre * jf * 0.35 + drip * 0.25 + crack * 0.3 + patchM * 0.15;
+  }
   diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.78, 0.77, 0.72), rmPaint);
 }`)
-      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.55, rmPaint);')
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor * (1.0 - 0.45 * rmPolish), 0.55, rmPaint);')
       .replace('#include <aomap_fragment>', `
   { // street-lamp light map (props.js): albedo-lit warm pools at night
     vec2 luv = (vWthPos.xz - uLampBox.xy) / uLampBox.zw;
     float lamp = texture2D(uLampMap, luv).r * step(0.0, luv.x) * step(luv.x, 1.0) * step(0.0, luv.y) * step(luv.y, 1.0);
-    reflectedLight.indirectDiffuse += diffuseColor.rgb * vec3(1.0, 0.74, 0.46) * (lamp * lamp * 3.4 + 0.008) * uNight;
+    reflectedLight.indirectDiffuse += diffuseColor.rgb * vec3(1.0, 0.74, 0.46) * (lamp * lamp * 5.0 + lamp * 0.2 + 0.005) * uNight;
   }
 #include <aomap_fragment>`);
   });

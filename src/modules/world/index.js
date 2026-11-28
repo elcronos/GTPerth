@@ -11,6 +11,7 @@ import * as Ground from './ground.js';
 import * as Roads from './roads.js';
 import * as Towers from './towers.js';
 import * as Landmarks from './landmarks.js';
+import * as Street from './streetlife.js';
 import * as Props from './props.js';
 import { heightAt, isLand, PLACES } from '../../map.js';
 
@@ -34,7 +35,7 @@ export function makeWorldMaterials() {
     limestone: vc(makeMaterial('limestone')),
     rock: vc(makeMaterial('rock', { triplanar: true, tint: 0xb8a890 })),
     sand: vc(makeMaterial('river_sand')),
-    road: (() => { const r = vc(Roads.markRoadMaterial(makeMaterial('asphalt'))); const c0 = r.color.clone(); r.color.setRGB(1.85, 1.72, 1.52).multiply(c0); r.envMapIntensity = 0.55; return r; })(),   // sun-bleached WA bitumen (aged albedo ~0.12)
+    road: (() => { const r = vc(Roads.markRoadMaterial(makeMaterial('asphalt'))); const c0 = r.color.clone(); r.color.setRGB(1.3, 1.32, 1.38).multiply(c0); r.envMapIntensity = 0.8; return r; })(),   // sun-bleached WA bitumen (aged albedo ~0.12)
     kerb: vc(makeMaterial('concrete', { weather: 'ground', tint: 0xc8c4bc })),
     concrete: vc(makeMaterial('concrete', { tint: 0xd8d4cc })),
     bridgeConc: vc(makeMaterial('concrete', { tint: 0xe0dcd2, scale: 6 })),
@@ -50,7 +51,7 @@ export function makeWorldMaterials() {
     roofMetal: vc(makeMaterial('galvanised', { tint: 0x9aa0a4 })),
     rubber: vc(makeMaterial('rubber')),
     brick: vc(makeMaterial('brick', { tint: 0xd8a088, scale: 1 })),
-    canopyBlue: std([0.12, 0.26, 0.68], 0.3, 0.15, { emissive: new Color(0.5, 0.18, 1.0), emissiveIntensity: 0 }),
+    canopyBlue: std([0.12, 0.26, 0.68], 0.6, 0.0, { emissive: new Color(0.5, 0.18, 1.0), emissiveIntensity: 0 }),
     ledPurple: std([0.3, 0.2, 0.4], 0.4, 0, { emissive: new Color(0.62, 0.16, 1.0), emissiveIntensity: 0 }),
     archWhite: std([0.86, 0.87, 0.88], 0.35, 0.1, { emissive: new Color(0.55, 0.2, 0.95), emissiveIntensity: 0 }),
     tile: vc(makeMaterial('brick', { tint: 0xf08050, scale: 0.8 })),   // red Marseille tiles
@@ -76,7 +77,7 @@ export function create(G, { mats }) {
   for (const o of ground.meshes) root.add(o);
   const roads = Roads.create(G, { mats });
   for (const o of roads.meshes) root.add(o);
-  const facade = facadeMaterial();
+  const facade = facadeMaterial(); facade.envMapIntensity = 1.6;   // vertical glass/stone needs more sky+street reflection than the ground
   const towers = Towers.create(G, { material: facade });
   for (const o of towers.meshes) root.add(o);
   const lm = Landmarks.create(G, { mats });
@@ -84,14 +85,16 @@ export function create(G, { mats }) {
   towers.footprints.push(...lm.footprints);   // landmark buildings (Mister Walker): collision, minimap, prop keep-out
   const props = Props.create(G, { mats, roads, footprints: towers.footprints, lamps: lm.lamps });
   root.add(props.group);
+  const street = Street.create(G, { mats, footprints: towers.footprints, colliders: props.colliders || (props.colliders = []) });
+  root.add(street.group);
   G.scene.add(root);
 
   // Perth Water: calm river chop under a light sea breeze from the SW
   // signature surface: the river mirrors the skyline (planar reflection; off on the 'low' tier → env reflections)
   const refl = createPlanarReflection(G, { height: 0 });
-  refl.hide?.push(...(props.noReflect || [])); refl.maxFar = 2600;   // the mirror skips far bush and street clutter
+  refl.hide?.push(...(props.noReflect || []), ...(street.noReflect || [])); refl.maxFar = 2600;   // the mirror skips far bush and street clutter
   const sea = createSea(G, { refl, level: 0, far: 6500, waveOpts: { L0: 5.0, steep: 0.016, chop: 0.14, spread: 2.0, falloff: 0.86, detailSteep: 0.016, count: 8, detail: 12, seed: 11 },
-    scatter: [0.008, 0.032, 0.044], absorb: [0.52, 0.16, 0.12], foam: 0.4, envIntensity: 1.0 });
+    scatter: [0.01, 0.03, 0.034], absorb: [0.72, 0.34, 0.27], foam: 0.4, envIntensity: 1.0 });
 
   // far field: the Darling Scarp to the east + suburbs (all at real-ish apparent heights, fogged by the same atmosphere)
   const far = createFarfield(G, { layers: [

@@ -277,7 +277,7 @@ export function createPlayer(G, { avatars, input, col, hud }) {
       const v = P.vehicle;
       tx = v.x; tz = v.z; ty = v.y + (v.kind === 'ferry' ? 4.8 : v.kind === 'policeboat' ? 2.5 : 1.4);
       dist = v.kind === 'ferry' ? PLAYER.camFerryDist : v.kind === 'policeboat' ? 12 : PLAYER.camVehicleDist;
-      height = v.kind === 'ferry' ? 4 : 1.2;
+      height = v.kind === 'ferry' ? 4 : 0.45;   // chase cam just above the roofline: you look down the street, not down at the car
       // auto-recentre behind the vehicle when the mouse is idle
       const behind = Math.PI / 2 - v.h + Math.PI;
       P.idleLook = Math.abs(input.lookX) + Math.abs(input.lookY) > 0.0005 ? 0 : (P.idleLook || 0) + dt;
@@ -313,6 +313,8 @@ export function createPlayer(G, { avatars, input, col, hud }) {
     const k = Math.min(1, (mode === 'foot' ? 14 : 8) * dt);
     if (P.camPos.lengthSq() === 0) P.camPos.copy(_v);
     P.camPos.lerp(_v, k);
+    // in a car, aim a few metres ahead of the bonnet and a little up so the horizon sits near the middle of the frame
+    if (mode !== 'foot' && P.vehicle && P.vehicle.kind !== 'ferry') { const vh = P.vehicle.h; tx += Math.cos(vh) * 5; tz += Math.sin(vh) * 5; ty += 0.5; }
     P.camTarget.lerp(_t.set(tx + rx * 1.35, ty, tz + rz * 1.35), Math.min(1, 16 * dt));   // aim past the shoulder: player sits just left of centre
     if (P.camTarget.lengthSq() === 0) P.camTarget.set(tx, ty, tz);
     G.camera.position.copy(P.camPos);

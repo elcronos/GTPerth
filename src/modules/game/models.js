@@ -1,6 +1,15 @@
 // Tripo-generated vehicle meshes (one textured PBR mesh each). Normalised on load: bow/nose to +x, wheels/keel at
 // y = 0, scaled to the real vehicle's length/width/height, so they drop into the procedural rigs (Car, Boat).
-import { Box3, Vector3, Group, Color, Matrix4, CanvasTexture, SRGBColorSpace } from 'three';
+import { Box3, Vector3, Group, Color, Matrix4, CanvasTexture, SRGBColorSpace, MeshPhysicalMaterial, MeshStandardMaterial } from 'three';
+// generated scans carry lumpy normals: relax them over the mesh (a few neighbour-average passes) so paint reads smooth
+function relaxNormals(g, passes = 3) {
+  const N = g.attributes.normal, idx = g.index; if (!N || !idx) return;
+  const n = N.count, I = idx.array, a = new Float32Array(N.array), acc = new Float32Array(n * 3), cnt = new Uint16Array(n);
+  for (let p = 0; p < passes; p++) { acc.fill(0); cnt.fill(0);
+    for (let t = 0; t < I.length; t += 3) for (let k = 0; k < 3; k++) { const v = I[t + k]; for (let j = 0; j < 3; j++) { const u = I[t + j]; acc[v * 3] += a[u * 3]; acc[v * 3 + 1] += a[u * 3 + 1]; acc[v * 3 + 2] += a[u * 3 + 2]; } cnt[v] += 3; }
+    for (let v = 0; v < n; v++) { const x = acc[v * 3], y = acc[v * 3 + 1], z = acc[v * 3 + 2], l = Math.hypot(x, y, z); if (!(l > 1e-5)) continue; a[v * 3] = x / l; a[v * 3 + 1] = y / l; a[v * 3 + 2] = z / l; } }
+  N.array.set(a); N.needsUpdate = true;
+}
 import { patch, after } from '../../cookbook/engine/patch.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
@@ -33,7 +42,11 @@ export async function loadModels() {
       inner.position.set(-c.x, -b.min.y, -c.z);
       wrap.scale.set(S.L / s.x, S.H / s.y, S.W / s.z);
       const root = new Group(); root.add(wrap); root.position.y = S.y0 || 0;
-      inner.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; const m = o.material; m.envMapIntensity = 1.0; m.userData.noWeather = true; } });
+      inner.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true;
+        relaxNormals(o.geometry);
+        const p = new MeshPhysicalMaterial(); MeshStandardMaterial.prototype.copy.call(p, o.material);   // clearcoat paint over the baked albedo
+        p.clearcoat = n === 'bus' ? 0.4 : 0.85; p.clearcoatRoughness = 0.06; if (p.normalMap) p.normalScale.multiplyScalar(0.3);
+        p.envMapIntensity = 1.15; p.userData.noWeather = true; o.material = p; } });
       if (n === 'police') root.updateMatrixWorld(true), inner.traverse((o) => { if (o.isMesh) policeLivery(o, root, S); });
       LIB[n] = { root, S };
     } catch (e) { console.warn('model', n, e); }

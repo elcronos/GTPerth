@@ -288,6 +288,18 @@ const SEA_STATE = /*glsl*/`
   float seaFp = length(fwidth(seaXZ));
   float seaLost;
   vec3 seaN = seaNormal(seaXZ, uTime, seaFp, seaLost);
+  { // capillary ripples: two scrolling octaves of value-noise slope, ~70° apart, that break the regular Gerstner
+    // banding into an irregular, wind-roughened surface (faded out where a pixel covers several ripples)
+    vec2 q1 = seaXZ / 2.3 + vec2(uTime * 0.21, uTime * 0.08), q2 = mat2(0.34, -0.94, 0.94, 0.34) * seaXZ / 0.9 + vec2(-uTime * 0.13, uTime * 0.3);
+    float e = 0.07;
+    vec2 g1 = vec2(seaVN(q1 + vec2(e, 0.0)) - seaVN(q1 - vec2(e, 0.0)), seaVN(q1 + vec2(0.0, e)) - seaVN(q1 - vec2(0.0, e))) / (2.0 * e) / 2.3;
+    vec2 g2 = vec2(seaVN(q2 + vec2(e, 0.0)) - seaVN(q2 - vec2(e, 0.0)), seaVN(q2 + vec2(0.0, e)) - seaVN(q2 - vec2(0.0, e))) / (2.0 * e) / 0.9;
+    g2 = mat2(0.34, 0.94, -0.94, 0.34) * g2;
+    float k1 = 1.0 - smoothstep(0.25, 1.6, seaFp / 2.3), k2 = 1.0 - smoothstep(0.25, 1.6, seaFp / 0.9);
+    vec2 g = g1 * 0.32 * k1 + g2 * 0.18 * k2;
+    seaLost += (1.0 - k1) * 0.004 + (1.0 - k2) * 0.003;
+    seaN = normalize(seaN + vec3(-g.x, 0.0, -g.y));
+  }
   { // wind slicks: broad calm patches where the ripples die down and the water mirrors harder
     vec2 sp = seaXZ / 90.0 + vec2(uTime * 0.006, uTime * 0.004); vec2 si = floor(sp), sf = fract(sp); sf = sf * sf * (3.0 - 2.0 * sf);
     float h00 = fract(sin(dot(si, vec2(127.1, 311.7))) * 43758.5), h10 = fract(sin(dot(si + vec2(1, 0), vec2(127.1, 311.7))) * 43758.5);
@@ -332,7 +344,13 @@ const SEA_REFL = /*glsl*/`
     float rOff = mix(0.25, 0.9, smoothstep(10.0, 300.0, length(vSeaW - cameraPosition)));   // small near the eye: no zig-zag smear
     vec4 rc = uReflMat * vec4(vSeaW + vec3(seaN.x, 0.0, seaN.z) * rOff, 1.0);
     vec2 ruv = clamp(rc.xy / max(rc.w, 1e-4), vec2(0.002), vec2(0.998));
-    vec3 pr = textureLod(uReflTex, ruv, material.roughness * 8.0 + uReflLod).rgb;
+    // wind-roughened water smears reflections vertically: 5 taps along the reflection's vertical, radius growing with
+    // distance; part max() so bright lights (windows, lamps, neon) pull long wobbling streaks across the river
+    float sd = length(vSeaW - cameraPosition), rl = material.roughness * 8.0 + uReflLod;
+    float sr = mix(0.002, 0.018, smoothstep(5.0, 160.0, sd)) * (0.6 + 0.8 * clamp(abs(seaN.x) * 6.0 + abs(seaN.z) * 6.0, 0.0, 1.0));
+    vec3 pr = vec3(0.0), pm = vec3(0.0);
+    for (int k = -2; k <= 2; k++) { vec3 t = textureLod(uReflTex, clamp(ruv + vec2(0.0, float(k) * sr), vec2(0.002), vec2(0.998)), rl).rgb; pr += t; pm = max(pm, t); }
+    pr = mix(pr / 5.0, pm, 0.3);
     radiance = mix(radiance, min(pr, vec3(60.0)), mix(0.6, 0.88, smoothstep(40.0, 250.0, length(vSeaW - cameraPosition))));   // near water shows its own body
   } else {
     // no planar pass (low tier): fake the shoreline / skyline reflection as a dark band just above the horizon

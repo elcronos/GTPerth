@@ -94,12 +94,17 @@ export function foliagePatch(material, { trans = 0.35 } = {}) {
   patch(material, 'foliage', (s) => {
     s.uniforms.uTrans = u;
     s.fragmentShader = after(s.fragmentShader, '#include <common>', 'uniform float uTrans;');
+    // crown-sphere normals are authored for both faces: undo three's back-face flip so a card seen from behind
+    // keeps the crown's outward normal (no inside-out dark/bright speckle)
     s.fragmentShader = after(s.fragmentShader, '#include <normal_fragment_begin>', /*glsl*/`
 #if defined( DOUBLE_SIDED ) && ! defined( FLAT_SHADED )
   normal *= faceDirection;
   nonPerturbedNormal = normal;
 #endif`);
     s.fragmentShader = after(s.fragmentShader, '#include <lights_fragment_end>', /*glsl*/`
+  // leaves are waxy but tiny and randomly oriented: the sun's specular on a card is broken up in reality, so keep
+  // only a fraction (full GGX on big flat cards frosted the sunlit crown tops white)
+  reflectedLight.directSpecular *= 0.2; reflectedLight.indirectSpecular *= 0.5;
 #if NUM_DIR_LIGHTS > 0
 {
   vec3 trV = normalize( vViewPosition );
@@ -308,7 +313,7 @@ export function leafTexture({ size = 256, seed = 5, leaves = 70, kind = 'broad' 
   g.translate(size / 2, size / 2);
   for (let i = 0; i < leaves; i++) { // leaves arranged on a twig fan: denser in the middle
     const a = rnd() * TAU, r = Math.pow(rnd(), 0.7) * size * 0.4, x = Math.cos(a) * r, y = Math.sin(a) * r;
-    const L = size * (kind === 'needle' ? 0.12 : 0.1) * (0.7 + 0.6 * rnd()), W = L * (kind === 'needle' ? 0.12 : 0.45);
+    const L = size * (kind === 'needle' ? 0.12 : kind === 'lance' ? 0.14 : 0.1) * (0.7 + 0.6 * rnd()), W = L * (kind === 'needle' ? 0.12 : kind === 'lance' ? 0.24 : 0.45);
     const lv = 0.75 + 0.5 * rnd();
     g.save(); g.translate(x, y); g.rotate(a + (rnd() - 0.5) * 1.2 + Math.PI / 2);
     g.fillStyle = `rgb(${(76 * lv) | 0},${(90 * lv) | 0},${(50 * lv) | 0})`;
@@ -382,7 +387,7 @@ const mdGeo = (md) => {
 // Tree: lathed trunk with root flare and bark furrows, tapered tube branches (2 levels), leaf-card
 // clusters at branch tips. Returns { trunk, leaves } geometries (same origin, base at y=0).
 // Materials: trunk → MeshStandardMaterial (vertexColors); leaves → leafTexture(), alphaTest .5, DoubleSide.
-export function treeGeo({ seed = 1, height = 8, trunkR = 0.22, branches = 9, leafSize = 1.2, density = 1, lean = 0.4 } = {}) {
+export function treeGeo({ seed = 1, height = 8, trunkR = 0.22, branches = 9, leafSize = 1.2, density = 1, lean = 0.4, fill = 14, tipCards = 9 } = {}) {
   const rnd = rngFrom(seed * 31 + 7), H = height, R = trunkR;
   const lx = (rnd() - 0.5) * lean, lz = (rnd() - 0.5) * lean; // gentle lean/curve of the trunk
   const off = (y) => { const t = y / H; return [lx * t * t * H * 0.15, lz * t * t * H * 0.15]; };
@@ -419,11 +424,11 @@ export function treeGeo({ seed = 1, height = 8, trunkR = 0.22, branches = 9, lea
       parts.push(tube([p0, [(p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2 + l2 * 0.1, (p0[2] + p1[2]) / 2], p1], (s) => br * 0.45 * (1 - 0.8 * s), { radial: 4, curve: true, samples: 4, caps: false }));
       leafCards(md, p1, leafSize, Math.round(6 * density), crown, rnd, ao);
     }
-    leafCards(md, tip, leafSize * 1.1, Math.round(9 * density), crown, rnd, ao);
+    leafCards(md, tip, leafSize * 1.1, Math.round(tipCards * density), crown, rnd, ao);
     leafCards(md, pts[2], leafSize * 0.9, Math.round(4 * density), crown, rnd, ao);
   }
   // fill the crown so it reads as a mass, not lollipops
-  for (let k = 0; k < Math.round(14 * density); k++) {
+  for (let k = 0; k < Math.round(fill * density); k++) {
     const a = rnd() * TAU, e = (rnd() - 0.3) * 1.2, r = crownR * (0.45 + 0.5 * rnd());
     leafCards(md, [crown[0] + Math.cos(a) * Math.cos(e) * r, crown[1] + Math.sin(e) * r * 0.75, crown[2] + Math.sin(a) * Math.cos(e) * r], leafSize, Math.round(5 * density), crown, rnd, ao);
   }

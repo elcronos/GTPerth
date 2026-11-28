@@ -20,6 +20,7 @@ export const STUBS = {
   fx:        () => ({ update: noop, muzzle: noop, tracer: noop, impact: noop, casing: noop, explosion: noop, emitter: () => null, materials: [] }),
   weather:   () => ({ update: noop, amount: 0, rain: null, snow: null, dust: null, lightning: null }),
   probes:    () => ({ update: noop, capture: noop }),
+  cityprobe: () => ({ update: noop, capture: noop }),
   actors:    () => ({ update: noop, list: [] }),
   player:    (G) => ({ update: noop, yaw: 0, pitch: 0, position: G.camera.position, teleport: noop }),
   audio:     () => ({ update: noop, play: () => null, setVolume: noop, unlock: noop, mixer: null }),

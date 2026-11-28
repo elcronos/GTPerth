@@ -136,7 +136,7 @@ float fcBand(float x, float w, float aa) { return (1.0 - smoothstep(w - 0.5 * aa
     float awnB = smoothstep(3.3, 3.32, gy) * (1.0 - smoothstep(3.58, 3.6, gy));
     frame = mix(frame, awn, awnB);
     float fasc = smoothstep(3.6, 3.62, gy);
-    frame = mix(frame, signC, fasc * 0.85);
+    frame = mix(frame, mix(frame * 0.55, signC, 0.3), fasc);   // fascia: mostly the building's own cladding, a hint of brand colour
     // illuminated lettering-free sign box centred in the fascia of most tenancies
     float sx = abs(fract(vFUv.x / 9.6) - 0.5) * 9.6, sy = abs(gy - 4.1);
     shopSign = step(0.35, hu2) * (1.0 - smoothstep(2.4, 2.45, sx)) * (1.0 - smoothstep(0.26, 0.28, sy));
@@ -148,6 +148,12 @@ float fcBand(float x, float w, float aa) { return (1.0 - smoothstep(w - 0.5 * aa
   float avgGlass = style < 0.5 ? 0.72 : style < 1.5 ? 0.64 : style < 2.5 ? 0.68 : style < 3.5 ? 0.74 : style < 4.5 ? 0.76 : 0.0;
   if (shop > 0.5) avgGlass = 0.6;
   glass = mix(glass, avgGlass, far);
+  // far LOD keeps the floor lines: the slab/spandrel band survives until a storey is under ~1.5 px, so distant
+  // towers still read as stacked floors of glass instead of blank boxes
+  { float fy = fw.y * cellSz.y / max(fh, 0.5); float keepF = far * (1.0 - smoothstep(0.35, 0.75, fw.y));
+    float band = fcBand(dE.y, fh * 0.17, aa.y);
+    glass *= 1.0 - keepF * band * (style > 4.5 ? 0.0 : 0.85);
+    glass = mix(glass, min(1.0, glass * 1.12), keepF * (1.0 - band)); }
   slab = mix(slab, style < 0.5 ? 0.18 : style < 3.5 && style > 2.5 ? 0.13 : style > 3.5 && style < 4.5 ? 0.12 : 0.0, far);
   fcGlass = glass;
   // per-panel tint/roughness variation; oil-canning tilt (faded with distance)
@@ -198,6 +204,8 @@ float fcBand(float x, float w, float aa) { return (1.0 - smoothstep(w - 0.5 * aa
   fcEmit = room * transK * glass + shopSign * signC * (0.6 + 6.0 * uNight) * (1.0 - far * 0.5) + shopSign * vec3(1.0, 0.95, 0.85) * 2.2 * uNight;
   // final albedo / metal
   if (shop > 0.5) gl *= 0.5;   // shop glass: darker, less mirror, interiors read
+  gl = min(gl * 1.35, vec3(0.9));   // brighter mirror: facing the sky and the street, glass reads lighter than the road
+  frame = min(frame, vec3(0.72));   // no blown-out white cladding slabs
   vec3 spandrel = gl * 0.6;
   frame *= mix(1.0, 0.45, uNight * (1.0 - shop));   // unlit cladding drops away at night
   vec3 glassAlb = mix(gl, spandrel, slab);

@@ -5,7 +5,7 @@ import { MathUtils, Vector3 } from 'three';
 const _hv2 = new Vector3();
 import { Character } from './character.js';
 import { FEMALE, MALE, PLAYER_AVATAR } from './avatars.js';
-import { heightAt, isLand, PROMENADE_Y, SHORE_N, SHORE_S, alongShore, nearRoad } from '../../map.js';
+import { heightAt, isLand, PROMENADE_Y, SHORE_N, SHORE_S, alongShore, nearRoad, ROADS } from '../../map.js';
 import { groundAt } from './player.js';
 
 // walkable waypoint loops (promenades), metres
@@ -24,6 +24,22 @@ const LOOPS = {
     return [...out[0], ...out[1].reverse()];
   })(),
 };
+// CBD footpath loops: along one kerb of a street and back along the other (the generic city crowd)
+const CBD_LOOPS = (() => {
+  const out = [], inCbd = (x, z) => x > -650 && x < 900 && z > -950 && z < -150;
+  for (const r of ROADS) {
+    if (r.cls === 'm' || r.w < 7 || !r.pts.every((p) => inCbd(p[0], p[1]))) continue;
+    let L = 0; for (let i = 0; i < r.pts.length - 1; i++) L += Math.hypot(r.pts[i + 1][0] - r.pts[i][0], r.pts[i + 1][1] - r.pts[i][1]);
+    if (L < 60) continue;
+    const side = [[], []];
+    for (let i = 0; i < r.pts.length - 1; i++) { const [ax, az] = r.pts[i], [bx, bz] = r.pts[i + 1], l = Math.hypot(bx - ax, bz - az); if (l < 1) continue; const nx = (bz - az) / l, nz = -(bx - ax) / l;
+      for (let d = 0; d < l; d += 10) for (const [k, sg] of [[0, 1], [1, -1]]) { const px = ax + (bx - ax) * d / l, pz = az + (bz - az) * d / l, o = r.w / 2 + 2.3; const x = px + nx * o * sg, z = pz + nz * o * sg; if (isLand(x, z) && !nearRoad(x, z)) side[k].push([x, z]); } }
+    if (side[0].length + side[1].length < 8) continue;
+    out.push([...side[0], ...side[1].reverse()]);
+  }
+  return out;
+})();
+const CBD_PTS = []; CBD_LOOPS.forEach((L, li) => L.forEach((w, wi) => CBD_PTS.push([w[0], w[1], li, wi])));
 const IDLE_SPOTS = alongShore(SHORE_N, -70, 300, 37, 2.2, (x, z) => z > -215 && z < 90).concat(alongShore(SHORE_S, -320, -100, 30, 3))
   .map((p) => [p[0], p[1], Math.atan2(-p[3], -p[4])]).filter((_, i) => i % 2 === 0).slice(0, 24);
 let VIS_R = 220, SHADOW_R = 60;
@@ -39,7 +55,7 @@ export function createPeds(G, { avatars, col }) {
     const ch = new Character(G, inst);
     G.scene.add(ch.root);
     ch.root.position.set(x, groundAt(x, z).y, z);
-    const p = { avatar: nm, ch, kind, zone, path: LOOPS[zone], wp: 0, dir: Math.random() < 0.5 ? 1 : -1, speed: 0, cruise: kind === 'jog' ? 3.2 + Math.random() * 0.8 : 1.1 + Math.random() * 0.45,
+    const p = { avatar: nm, ch, kind, zone, path: opts.path || LOOPS[zone], wp: 0, dir: Math.random() < 0.5 ? 1 : -1, speed: 0, cruise: kind === 'jog' ? 3.2 + Math.random() * 0.8 : 1.1 + Math.random() * 0.45,
       state: 'walk', t: 0, fleeT: 0, from: null, yaw: Math.random() * 6.28, idleYaw: opts.yaw ?? 0, gesture: opts.gesture || null, dead: false, witnessed: 0 };
     if (p.path) { // nearest waypoint
       let b = 1e9; p.path.forEach((w, i) => { const d = Math.hypot(w[0] - x, w[1] - z); if (d < b) { b = d; p.wp = i; } });
@@ -57,6 +73,7 @@ export function createPeds(G, { avatars, col }) {
   for (let i = 0; i < (busy ? 8 : 4); i++) { const L = LOOPS.landing, w = L[Math.floor(R() * L.length)]; add('stroll', w[0], w[1], 'landing'); }
   for (let i = 0; i < 3; i++) { const L = LOOPS.west, w = L[Math.floor(R() * L.length)]; add('jog', w[0], w[1], 'west', { avatar: i % 2 ? 'Sports_Male_04' : 'Sports_Female_02' }); }
   for (let i = 0; i < (busy ? 24 : 6); i++) { const L = LOOPS.sgt, w = L[Math.floor(R() * L.length)]; add(R() < 0.3 ? 'stroll' : 'walk', w[0], w[1], 'sgt').ch.root.userData.noReflect = true; }   // CBD walkers never reach the river mirror
+  if (CBD_LOOPS.length) for (let i = 0; i < (busy ? 40 : 10); i++) { const L = CBD_LOOPS[Math.floor(R() * CBD_LOOPS.length)], w = L[Math.floor(R() * L.length)]; add(R() < 0.25 ? 'stroll' : 'walk', w[0], w[1], 'cbd', { path: L }).ch.root.userData.noReflect = true; }
   for (let i = 0; i < (busy ? 7 : 4); i++) { const L = LOOPS.barrack, w = L[Math.floor(R() * L.length)]; add('walk', w[0], w[1], 'barrack'); }
   for (let i = 0; i < 7; i++) { const L = LOOPS.south, w = L[Math.floor(R() * L.length)]; add(R() < 0.5 ? 'stroll' : 'walk', w[0], w[1], 'south'); }
   IDLE_SPOTS.forEach(([x, z, yaw], i) => { if (!busy && i >= 16) return; const g = ['photo', 'phone', 'look', null][i % 4]; add('idle', x, z, null, { yaw, gesture: g, avatar: g === 'photo' ? FEMALE[(i % 4) + 1] : g === 'phone' ? MALE[(i % 5)] : undefined }); });
@@ -172,7 +189,24 @@ export function createPeds(G, { avatars, col }) {
     if (!p.fight && p.kind !== 'jog' && Math.random() < 0.15) p.fight = { t: 0, cd: 1.2, side: 'L' };
     S.onShoved?.(p, false);
   };
+  // the CBD crowd follows the player: walkers left far behind re-enter on a footpath 35-140 m away, out of view
+  let recycleT = 0; const _cf = new Vector3();
+  S.recycle = (player, force) => {
+    const cp = G.camera.position, cf = G.camera.getWorldDirection(_cf);
+    for (const p of list) {
+      if (p.zone !== 'cbd' || p.ch.state !== 'ok' || p.state !== 'walk' && p.state !== 'stroll') continue;
+      const q = p.ch.root.position; if (Math.hypot(q.x - player.x, q.z - player.z) < 190 && !force) continue;
+      // in play: re-enter 35-140 m out, never on screen; forced (photo / first frame): fill the view 10-75 m ahead
+      const C = CBD_PTS.filter(([x, z]) => { const d = Math.hypot(x - player.x, z - player.z), dx = x - cp.x, dz = z - cp.z, dl = Math.hypot(dx, dz) || 1, fr = (dx * cf.x + dz * cf.z) / dl;
+        if (force) return dl > 10 && dl < 75 && fr > 0.55;
+        return d >= 35 && d <= 140 && !(fr > 0.2 && dl < 120); });
+      if (!C.length) continue;
+      const [x, z, li, wi] = C[Math.floor(Math.random() * C.length)];
+      q.set(x + (Math.random() - 0.5) * 1.5, groundAt(x, z).y, z + (Math.random() - 0.5) * 1.5); p.path = CBD_LOOPS[li]; p.wp = wi;
+    }
+  };
   S.update = (dt, player) => {
+    if ((recycleT -= dt) < 0 && CBD_LOOPS.length) { recycleT = 1.5; S.recycle(player, false); }
     const px = player.vehicle ? player.vehicle.x : player.x, pz = player.vehicle ? player.vehicle.z : player.z;
     for (const p of list) {
       const ch = p.ch, pos = ch.position;

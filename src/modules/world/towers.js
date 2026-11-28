@@ -15,6 +15,7 @@ function rectPts(w, d, cr = 0, seg = 4) {
   return p;
 }
 function circlePts(r, n = 28) { const p = []; for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2; p.push([Math.cos(a) * r, Math.sin(a) * r]); } return p; }
+const polyArea = (P) => area(P);
 const area = (P) => { let a = 0; for (let i = 0, j = P.length - 1; i < P.length; j = i++) a += (P[j][0] + P[i][0]) * (P[j][1] - P[i][1]); return a / 2; };
 function ensureCCW(P) { return area(P) < 0 ? P : [...P].reverse(); }
 
@@ -69,6 +70,21 @@ function cap(A, P, y, T, o, yTop) {
   }
 }
 
+// protruding slab band (balcony edge / sill course): outer face + top + soffit, so the sun draws shadow lines
+function ringBand(A, P, y, h, out, T, o) {
+  const Q = insetPts(P, -out), W = P.map(T), V = Q.map(T), n = P.length;
+  const fac = [o.pw || 3, 1, STYLE.solid, o.seed || 0], c = o.frame, cs = c.map((v) => v * 0.62);
+  walls(A, Q, y, y + h, T, { ...o, style: 'solid', shop: false, pw: 3, fh: 1 }, false);
+  for (let i = 0; i < n; i++) {
+    const a = W[i], b = W[(i + 1) % n], a2 = V[i], b2 = V[(i + 1) % n];
+    let k = A.v([a[0], y + h, a[1]], [0, 1, 0], [a[0], a[1]], c, fac, [0, 0, 0]); A.v([b[0], y + h, b[1]], [0, 1, 0], [b[0], b[1]], c, fac, [0, 0, 0]);
+    A.v([b2[0], y + h, b2[1]], [0, 1, 0], [b2[0], b2[1]], c, fac, [0, 0, 0]); A.v([a2[0], y + h, a2[1]], [0, 1, 0], [a2[0], a2[1]], c, fac, [0, 0, 0]);
+    A.idx.push(k, k + 1, k + 2, k, k + 2, k + 3, k, k + 2, k + 1, k, k + 3, k + 2);   // both windings (ring orientation varies)
+    k = A.v([a[0], y, a[1]], [0, -1, 0], [a[0], a[1]], cs, fac, [0, 0, 0]); A.v([b[0], y, b[1]], [0, -1, 0], [b[0], b[1]], cs, fac, [0, 0, 0]);
+    A.v([b2[0], y, b2[1]], [0, -1, 0], [b2[0], b2[1]], cs, fac, [0, 0, 0]); A.v([a2[0], y, a2[1]], [0, -1, 0], [a2[0], a2[1]], cs, fac, [0, 0, 0]);
+    A.idx.push(k, k + 1, k + 2, k, k + 2, k + 3, k, k + 2, k + 1, k, k + 3, k + 2);
+  }
+}
 // ---------------------------------------------------------------- one building
 export function addBuilding(A, b, footprints) {
   const base = b.base ?? Math.min(heightAt(b.x, b.z), heightAt(b.x + 10, b.z + 10), heightAt(b.x - 10, b.z - 10)) - 0.3;
@@ -85,13 +101,20 @@ export function addBuilding(A, b, footprints) {
     const yTop = t.slope ? (p) => { const lx = (p[0] - b.x) * c + (p[1] - b.z) * s, lz = -(p[0] - b.x) * s + (p[1] - b.z) * c; const k = t.slope.axis === 'x' ? lx : lz; return y1 + (k * t.slope.k); } : null;
     walls(A, P, ti === 0 ? base - 2 : y, y1, T, o, !!t.r, yTop);
     if (!t.noCap) cap(A, P, y1, T, o, yTop);
+    // floor-edge relief on residential / punched / ribbon towers (not the shopfront storey, not tiny houses)
+    { const st = o.style, fh = o.fh || 3.4, h0 = ti === 0 ? base + 4.6 : y;
+      const kind = st === 'resi' ? [0.5, 0.22] : st === 'ribbon' ? [0.18, 0.32] : st === 'punched' ? [0.1, 0.28] : null;
+      if (kind && !t.slope && y1 - h0 > 8 && y1 - base < 260 && P.length <= 40) {
+        const nF = Math.floor((y1 - h0) / fh); const every = nF > 60 ? 2 : 1;
+        for (let f = 1; f < nF; f += every) ringBand(A, P, h0 + f * fh - kind[1] * 0.5, kind[1], kind[0], T, { ...o, frame: o.frame.map((v) => Math.min(0.7, v * 1.12)) });
+      } }
     // parapet ring on the top of every tier that has a flat roof
     if (!t.slope && t.parapet !== 0) {
       const ph = t.parapet ?? (y1 - base > 80 ? 2.4 : 1.1);   // towers: tall screened roof edge
       walls(A, P, y1, y1 + ph, T, { ...o, shop: false, style: 'solid', frame: o.frame.map((v) => v * 0.9), fh: 4, pw: 3 }, !!t.r);
       cap(A, insetPts(P, 0.35), y1 + ph, T, { ...o, roofCol: o.frame.map((v) => v * 0.8) });
     }
-    if (ti === 0 && footprints) footprints.push({ pts: P.map(T), name: b.name, h: t.h });
+    if (ti === 0 && footprints) footprints.push({ pts: P.map(T), name: b.name, h: t.h, base, shop: o.shop });
     y = y1;
   });
   // plant room + crown
@@ -102,6 +125,41 @@ export function addBuilding(A, b, footprints) {
     const P = ensureCCW(rectPts(pw, pd));
     const o = { pw: 3, fh: 4, style: 'solid', seed: 3, base, frame: [0.45, 0.45, 0.44], glass: [0, 0, 0], roofCol: [0.3, 0.3, 0.3] };
     walls(A, P, top, top + 4.5, T, o, false); cap(A, P, top + 4.5, T, o);
+  }
+  // roof clutter on flat roofs: plant boxes, a lift overrun, louvred AC blocks and (tall towers) a comms mast, so
+  // the skyline reads as a jagged working roofscape rather than clean prisms
+  { const last = b.tiers[b.tiers.length - 1];
+    if (!last.slope && top - base > 9 && b.roofClutter !== false) {
+      let LP = last.pts ? last.pts : last.r ? circlePts(last.r, 16) : rectPts(last.w, last.d);
+      if (last.off) LP = LP.map((p) => [p[0] + last.off[0], p[1] + last.off[1]]);
+      let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const [x, z] of LP) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }
+      const ar = Math.abs(area(LP)), inside = (x, z) => { let c = false; for (let i = 0, j = LP.length - 1; i < LP.length; j = i++) if ((LP[i][1] > z) !== (LP[j][1] > z) && x < ((LP[j][0] - LP[i][0]) * (z - LP[i][1])) / (LP[j][1] - LP[i][1]) + LP[i][0]) c = !c; return c; };
+      let sd = ((b.seed ?? 1) * 9301 + 49297) % 233280; const rnd = () => (sd = (sd * 9301 + 49297) % 233280) / 233280;
+      const n = Math.min(7, Math.max(1, Math.floor(ar / 220)));
+      const greys = [[0.52, 0.52, 0.5], [0.62, 0.62, 0.6], [0.4, 0.41, 0.42], [0.7, 0.69, 0.66]];
+      for (let i = 0, tries = 0; i < n && tries < 40; tries++) {
+        const w = 1.6 + rnd() * 3.6, d = 1.4 + rnd() * 3.0, h = 1.1 + rnd() * (top - base > 60 ? 3.2 : 1.8);
+        const cx = x0 + (x1 - x0) * (0.18 + 0.64 * rnd()), cz = z0 + (z1 - z0) * (0.18 + 0.64 * rnd());
+        if (!inside(cx - w / 2 - 1, cz - d / 2 - 1) || !inside(cx + w / 2 + 1, cz + d / 2 + 1) || !inside(cx - w / 2 - 1, cz + d / 2 + 1) || !inside(cx + w / 2 + 1, cz - d / 2 - 1)) continue;
+        const P = ensureCCW(rectPts(w, d)).map((p) => [p[0] + cx, p[1] + cz]);
+        const col = greys[Math.floor(rnd() * greys.length)];
+        const o = { pw: 0.6 + rnd() * 0.6, fh: 1.2, style: 'solid', seed: 11 + i, base, frame: col, glass: [0, 0, 0], roofCol: col.map((v) => v * 0.85) };
+        walls(A, P, top, top + h, T, o, false); cap(A, P, top + h, T, o); i++;
+      }
+      if (top - base > 80 && ar > 400) {   // tall towers: a big screened plant-room crown (6-9 m) reads at skyline distance
+        const w = (x1 - x0) * 0.5, d = (z1 - z0) * 0.45, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, h = 6 + rnd() * 3;
+        if (inside(cx - w / 2, cz - d / 2) && inside(cx + w / 2, cz + d / 2) && inside(cx - w / 2, cz + d / 2) && inside(cx + w / 2, cz - d / 2)) {
+          const P = ensureCCW(rectPts(w, d)).map((p) => [p[0] + cx, p[1] + cz]);
+          const o = { pw: 0.5, fh: 1.0, style: 'solid', seed: 31, base, frame: (b.frame || [0.4, 0.4, 0.4]).map((v) => Math.min(0.6, v * 1.05)), glass: [0, 0, 0], roofCol: [0.3, 0.3, 0.3] };
+          walls(A, P, top, top + h, T, o, false); cap(A, P, top + h, T, o);
+        }
+      }
+      if (top - base > 100 && !b.mast && ar > 300) {   // comms mast + dish frame on the tallest
+        const mx = (x0 + x1) / 2 + (x1 - x0) * 0.2, mz = (z0 + z1) / 2;
+        for (let i = 0; i < 4; i++) { const r0 = 0.6 * (1 - i * 0.22), y0 = top + 4.5 + i * 4; const P0 = ensureCCW(rectPts(r0 * 2, r0 * 2)).map((p) => [p[0] + mx, p[1] + mz]);
+          walls(A, P0, y0, y0 + 4, T, { pw: 1, fh: 2, style: 'solid', seed: 9, base, frame: [0.62, 0.62, 0.64], glass: [0, 0, 0] }, false); }
+      }
+    }
   }
   if (b.mast) { // communications mast / spire: tapered square section
     const [mh, mr] = b.mast; const segs = 6;
@@ -284,8 +342,19 @@ export function osmBuildings(rng) {
     if (insD) pts = pts.map(([x, z]) => { const l = Math.hypot(x, z) || 1, k = Math.max(0.2, 1 - insD / l); return [x * k, z * k]; });
     let ground = 1e9; for (const p of ring) ground = Math.min(ground, heightAt(p[0], p[1]));
     const shop = !mh && !(HOUSE.test(type) || (h < 8 && sp) || /church|cathedral|chapel|civic|public|government|courthouse|parking|garage|shed|roof|service|industrial/.test(type)) && area > 120;
+    let tiers = [{ pts, h: h - mh, parapet: h > 12 ? undefined : 0 }];
+    // podium + set-back tower: big-footprint towers get a 3-5 storey podium on the full plot and the shaft inset
+    // 3.5-6 m (simple, near-convex outlines only); a third of the tallest also step in again near the top
+    if (!mh && !b.part && h > 45 && area > 900 && pts.length <= 10) {
+      const ins = Math.min(6, 3.5 + area / 2000), inner = insetPts(ensureCCW(pts), ins), ai = Math.abs(polyArea(inner));
+      if (ai > area * 0.42) {
+        const podH = Math.round((12 + (Math.abs(cx * 7 + cz * 3) % 9)) * 10) / 10;
+        tiers = [{ pts, h: podH, parapet: 1.1, style: style === 'resi' ? 'punched' : style === 'curtain' ? 'ribbon' : style }, { pts: inner, h: h - mh }];
+        if (h > 110 && (Math.abs(cx + cz) % 3) < 1) { const top = insetPts(inner, 3); if (Math.abs(polyArea(top)) > ai * 0.5) { tiers[1].h = Math.round((h - mh) * 0.78); tiers.push({ pts: top, h: h - mh }); } }
+      }
+    }
     out.push({ name, x: cx, z: cz, base: ground - 0.3 + mh, style, pw, fh, frame, glass, seed: 200 + out.length, shop,
-      plant: h > 40 && !mast && !b.part, mast, tiers: [{ pts, h: h - mh, parapet: h > 12 ? undefined : 0 }] });
+      plant: h > 40 && !mast && !b.part, mast, tiers });
   }
   return out;
 }

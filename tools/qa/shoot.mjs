@@ -36,12 +36,15 @@ for (const [gi, list] of groups.entries()) {
       if (v.player) {
         const [x, z] = v.player, [lx, lz] = v.look; const yaw = Math.atan2(lx - x, lz - z);
         const P = G.game.player;
+        G.game.leaveVehicle?.();
         P.teleport(x, z, yaw);
+        if (v.drive) G.game.drive(x, z, yaw);
         // the real game camera rig frames the shot (shoulder offset, pitch, collision), not a harness pose
         G.camLocked = false; P.camYaw = yaw + Math.PI; P.camPitch = v.pitch ?? 0.10; P.camPos.set(0, 0, 0); P.camTarget.set(0, 0, 0);
-        for (let i = 0; i < 40; i++) P.updateCamera(1 / 30, 'foot');
+        for (let i = 0; i < 40; i++) P.updateCamera(1 / 30, v.drive ? 'vehicle' : 'foot');
+        { const f = G.camera.getWorldDirection(G.camera.position.clone()); G.game.traffic?.prime?.({ x: x + f.x * 40, z: z + f.z * 40 }); G.game.peds?.recycle?.(P, true); G.game.peds?.prime?.({ x: x + f.x * 40, z: z + f.z * 40 }, G.camera.position, f); }
         G.game.peds?.clearView?.(G.camera.position, P); G.game.peds?.topUp?.(G.camera.position, P, G.quality.tier === 'low' ? 3 : 8);
-      } else if (v.cam) { const c = v.cam.slice(); G.camLocked = true; if (v.rel) { const gy = G.game.groundY?.(c[0], c[2]) ?? 0; c[1] += gy; c[4] += gy; } window.__setCam(c.slice(0, 3), c.slice(3, 6));
+      } else if (v.cam) { G.game.leaveVehicle?.(); const c = v.cam.slice(); G.camLocked = true; if (v.rel) { const gy = G.game.groundY?.(c[0], c[2]) ?? 0; c[1] += gy; c[4] += gy; } window.__setCam(c.slice(0, 3), c.slice(3, 6));
         const f = G.camera.getWorldDirection(G.camera.position.clone()); const fx = c[0] + f.x * 45, fz = c[2] + f.z * 45;
         G.focus = { x: fx, y: 0, z: fz }; G.game.traffic?.prime?.({ x: fx, z: fz }); G.game.peds?.prime?.({ x: fx, z: fz }, G.camera.position, f); }
       if (v.fov) { G.camera.fov = v.fov; G.camera.updateProjectionMatrix(); }
@@ -53,6 +56,8 @@ for (const [gi, list] of groups.entries()) {
     await S.p.waitForTimeout(2500);
     const file = `${out}/${v.id}.jpg`;
     await S.p.screenshot({ path: file, quality: 88, timeout: 400000 });
+    const dbg = await S.p.evaluate(() => { const G = window.__G, P = G.game.player, c = G.camera.position; const pl = G.game.peds?.list || []; return { peds: pl.length, near: pl.filter((p) => p.ch.root.visible !== false && p.ch.root.position.distanceTo(c) < 80).length, cbd: pl.filter((p) => p.zone === 'cbd').length, cars: G.game.traffic?.cars?.filter((q) => Math.hypot(q.x - c.x, q.z - c.z) < 150).length }; }).catch((e) => String(e));
+    console.log('  dbg', JSON.stringify(dbg));
     const st = await S.p.evaluate(() => ({ ...window.__stats(), el: +window.__G.clock.state().el.toFixed(1), errs: window.__errors.slice(0, 3) }));
     // player screen box for metrics
     const box = await S.p.evaluate(() => { const G = window.__G, P = G.game.player; const V = G.camera.position.constructor;

@@ -510,6 +510,7 @@ void main() {
   col *= e;
   vec3 t = mix(acesHill(col), agx(col), uAgx);
   t = pow(t, vec3(uLook));
+  t = max(t - 0.003, 0.0) / 0.997;                           // black point: shadows reach true black like the references
   float l = luma(t);
   t = max(mix(vec3(l), t, uSat), 0.0);
   // S-curve on luminance (keeps hue), split tone by luminance (cool shadows, warm highlights)

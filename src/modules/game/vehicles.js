@@ -1,7 +1,7 @@
 // Cars: procedural bodies (sedan, hatch, SUV, ute, WA Police sedan, Transperth CAT bus) built from bevelled
 // extrusions with a separate greenhouse, real wheels, lights and WA plates; arcade physics (bicycle model with
 // grip / handbrake drift, weight transfer pitch & roll on the terrain), collisions vs buildings, cars and people.
-import { BoxGeometry, Group, Mesh, MeshStandardMaterial, Color, Vector3, CanvasTexture, SRGBColorSpace, MeshBasicMaterial, PlaneGeometry, DoubleSide } from 'three';
+import { BoxGeometry, Group, Mesh, MeshStandardMaterial, MeshPhysicalMaterial, Color, Vector3, CanvasTexture, SRGBColorSpace, MeshBasicMaterial, PlaneGeometry, DoubleSide } from 'three';
 import { Kit, extrudeBevel, lathe, roundedBox } from '../../cookbook/geo/kit.js';
 import { heightAt, isLand } from '../../map.js';
 import { modelInstance, LIB } from './models.js';
@@ -30,7 +30,7 @@ function plateTexture() { // WA plate: white, black characters, "WA — THE STAT
 }
 
 export function makeCarMaterials() {
-  const paint = new MeshStandardMaterial({ color: 0xffffff, roughness: 0.22, metalness: 0.45, vertexColors: true }); paint.name = 'carpaint';
+  const paint = new MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.36, metalness: 0.5, clearcoat: 1.0, clearcoatRoughness: 0.04, vertexColors: true }); paint.name = 'carpaint';
   const glass = new MeshStandardMaterial({ color: 0x0b0f12, roughness: 0.03, metalness: 0.85, vertexColors: true }); glass.name = 'carglass';
   const trim = new MeshStandardMaterial({ color: 0x141414, roughness: 0.6, metalness: 0.1, vertexColors: true });
   const chrome = new MeshStandardMaterial({ color: 0xd0d4d8, roughness: 0.15, metalness: 1.0, vertexColors: true });
@@ -41,8 +41,9 @@ export function makeCarMaterials() {
   const blue = new MeshStandardMaterial({ color: 0x0a2a8a, emissive: new Color(0.1, 0.25, 1.0), emissiveIntensity: 0.4, roughness: 0.3, vertexColors: true }); blue.name = 'beaconBlue';
   const red = new MeshStandardMaterial({ color: 0x8a0a0a, emissive: new Color(1.0, 0.08, 0.05), emissiveIntensity: 0.4, roughness: 0.3, vertexColors: true }); red.name = 'beaconRed';
   const decal = new MeshStandardMaterial({ map: policeLivery(), roughness: 0.3, transparent: true, polygonOffset: true, polygonOffsetFactor: -2 });
+  const contact = new MeshBasicMaterial({ color: 0x000000, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, alphaMap: (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'); const gr = g.createRadialGradient(32, 32, 4, 32, 32, 32); gr.addColorStop(0, '#d0d0d0'); gr.addColorStop(0.55, '#909090'); gr.addColorStop(1, '#000'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); return new CanvasTexture(c); })(), opacity: 0.85 }); contact.userData.noAtmos = true;
   const busPaint = new MeshStandardMaterial({ color: 0xffffff, roughness: 0.35, metalness: 0.2, vertexColors: true });
-  return { paint, glass, trim, chrome, tyre, light, tail, plate, blue, red, decal, busPaint };
+  return { paint, glass, trim, chrome, tyre, light, tail, plate, blue, red, decal, busPaint, contact };
 }
 function policeLivery() { // WA Police: blue/white Battenburg-style chequer band + POLICE
   const c = document.createElement('canvas'); c.width = 1024; c.height = 128; const g = c.getContext('2d');
@@ -60,7 +61,8 @@ export function buildCarModel(kind, color, M, simple = false) {
     const group = new Group(); group.add(tm);
     const S = LIB[TRIPO[kind]].S;
     if (K.police) for (const s of [-1, 1]) { const b = new Mesh(new BoxGeometry(0.22, 0.07, 0.42), s > 0 ? M.blue : M.red); b.position.set(-0.25, S.H + 0.01, s * 0.28); group.add(b); }
-    for (const s of [-1, 1]) { const t = new Mesh(new BoxGeometry(0.02, 0.1, 0.3), M.tail); t.position.set(-S.L / 2 - 0.005, S.H * 0.58, s * (S.W / 2 - 0.25)); group.add(t); }
+    for (const s of [-1, 1]) { const t = new Mesh(new BoxGeometry(0.02, 0.1, 0.3), M.tail); t.position.set(-S.L / 2 + 0.02, S.H * 0.58, s * S.W * 0.3); group.add(t); }
+    if (M.contact) { const cs = new Mesh(new PlaneGeometry(S.L * 1.1, S.W * 1.22), M.contact); cs.rotation.x = -Math.PI / 2; cs.position.y = 0.03; cs.renderOrder = 1; group.add(cs); }
     return { group, wheels: [], K: { ...K, L: S.L, W: S.W }, wr };
   }
   if (K.bus) {
@@ -115,6 +117,8 @@ export function buildCarModel(kind, color, M, simple = false) {
     if (K.police) for (const s of [1, -1]) { const d = new Mesh(new PlaneGeometry(K.L * 0.9, 0.28), M.decal); d.position.set(0, 0.72, s * (K.W / 2 + 0.02)); d.rotation.y = s > 0 ? 0 : Math.PI; group.add(d); }
   }
   group.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+  // contact shadow: a soft dark ellipse under the body (ambient occlusion the sun shadow can't give)
+  { const cs = new Mesh(new PlaneGeometry(K.L * 1.12, K.W * 1.25), M.contact); cs.rotation.x = -Math.PI / 2; cs.position.y = 0.03; cs.renderOrder = 1; cs.castShadow = false; cs.receiveShadow = false; group.add(cs); }
   return { group, wheels, K, wr };
 }
 

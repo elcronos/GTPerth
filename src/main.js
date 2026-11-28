@@ -17,6 +17,7 @@ import { initMaterials } from './cookbook/materials/library.js';
 import { createFX } from './cookbook/fx/index.js';
 import { createPost } from './cookbook/post/pipeline.js';
 import { createDayCycle } from './modules/world/daycycle.js';
+import { createCityProbe } from './modules/world/cityprobe.js';
 import { ART } from './art.js';
 import { POSES, PATH, WORLD, PLAYER, SEED } from './contracts.js';
 import { STUBS } from './modules/_stub.js';
@@ -74,6 +75,7 @@ async function main() {
   await stage('game', () => Game.create(G, { input, world, mats, fx, quality: Q, shadows, stage }), { msg: 'Waking up Perth', at: 0.7 });
 
   await stage('daycycle', () => createDayCycle(G, { sky, env, shadows }), { msg: 'Setting the clock to midday', at: 0.9 });
+  await stage('cityprobe', () => own(createCityProbe(G, { sky })), { msg: 'Mirroring the skyline', at: 0.93 });
   finalizeMaterials(G, G.scene);
   G.camera.position.fromArray(POSES[0]); G.camera.lookAt(POSES[0][3], POSES[0][4], POSES[0][5]);
   await stage('warmup', () => Q.warmup({ extras: G.warmExtras || [] }), { msg: 'Compiling shaders', at: 0.95 });
