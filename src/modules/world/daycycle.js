@@ -29,8 +29,8 @@ export function solar(hoursAWST) {
 
 // keyframes by solar elevation (deg). Linear colours.
 const K = [
-  { el: -18, zen: [0.0016, 0.0024, 0.0062], hor: [0.016, 0.013, 0.02], sun: [0.55, 0.65, 1.0], si: 0.0, fogSc: [0.10, 0.11, 0.16], sat: 1.1, key: 0.075, amax: 1.4, env: 0.28, glow: 0.2 },
-  { el: -8, zen: [0.004, 0.008, 0.024], hor: [0.05, 0.035, 0.05], sun: [0.6, 0.6, 0.9], si: 0.0, fogSc: [0.25, 0.22, 0.28], sat: 1.12, key: 0.08, amax: 1.8, env: 0.55, glow: 0.4 },
+  { el: -18, zen: [0.0016, 0.0024, 0.0062], hor: [0.016, 0.013, 0.02], sun: [0.55, 0.65, 1.0], si: 0.0, fogSc: [0.10, 0.11, 0.16], sat: 1.1, key: 0.075, amax: 1.4, env: 0.12, glow: 0.2 },
+  { el: -8, zen: [0.004, 0.008, 0.024], hor: [0.05, 0.035, 0.05], sun: [0.6, 0.6, 0.9], si: 0.0, fogSc: [0.25, 0.22, 0.28], sat: 1.12, key: 0.08, amax: 1.8, env: 0.25, glow: 0.4 },
   { el: -3, zen: [0.012, 0.025, 0.075], hor: [0.42, 0.20, 0.13], sun: [1.0, 0.42, 0.22], si: 0.0, fogSc: [0.75, 0.42, 0.33], sat: 1.2, key: 0.12, amax: 4, env: 0.8, glow: 0.9 },
   { el: 0.5, zen: [0.05, 0.085, 0.18], hor: [1.0, 0.46, 0.22], sun: [1.0, 0.48, 0.24], si: 6.0, fogSc: [0.98, 0.58, 0.38], sat: 1.22, key: 0.17, amax: 2.6, env: 1.5, glow: 1.5 },
   { el: 8, zen: [0.085, 0.165, 0.32], hor: [0.92, 0.58, 0.32], sun: [1.0, 0.6, 0.33], si: 11.5, fogSc: [0.78, 0.58, 0.46], sat: 1.24, key: 0.21, amax: 1.6, env: 1.25, glow: 1.1 },
@@ -109,8 +109,8 @@ export function createDayCycle(G, { sky, env, shadows }) {
       G.sun.color.setRGB(lerp(k.sun[0], 0.55, m), lerp(k.sun[1], 0.65, m), lerp(k.sun[2], 1.0, m));
       G.sun.intensity = lerp(k.si, 0.5, m);
     }
-    bounce.intensity = Math.max(0, G.sun.intensity) * 0.055 * (1 - night) * Math.min(1, Math.max(0, el / 6));
-    fill.intensity = Math.max(0, G.sun.intensity) * 0.018 * (1 - night) * Math.min(1, Math.max(0, el / 6));
+    bounce.intensity = Math.max(0, G.sun.intensity) * 0.075 * (1 - night) * Math.min(1, Math.max(0, el / 6));
+    fill.intensity = Math.max(0, G.sun.intensity) * 0.028 * (1 - night) * Math.min(1, Math.max(0, el / 6));
     syncAtmos(G);
     U.uZenith.value.fromArray(k.zen); U.uHorizon.value.fromArray(k.hor); U.uSunTint.value.fromArray(k.sun);
     U.uCloud.value[0] = cover0 * (1 - 0.8 * night);   // moonlit clouds: thin them out instead of drawing them sunlit

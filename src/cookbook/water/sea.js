@@ -352,7 +352,7 @@ const SEA_REFL = /*glsl*/`
     // 9 Gaussian-weighted taps (no per-pixel jitter: stills have no TAA to hide it), a hair of mip for continuity
     float wsum = 0.0;
     for (int k = -4; k <= 4; k++) { float fk = float(k) * 0.5, w = exp(-fk * fk * 0.35); vec3 t = textureLod(uReflTex, clamp(ruv + vec2(seaN.x * 0.008, fk * sr), vec2(0.002), vec2(0.998)), rl + 0.6).rgb; pr += t * w; wsum += w; pm = max(pm, t); }
-    pr = mix(pr / wsum, pm, 0.4);
+    pr = max(mix(pr / wsum, pm, 0.25) - 0.006, 0.0);
     radiance = mix(radiance, min(pr, vec3(60.0)), mix(0.6, 0.88, smoothstep(40.0, 250.0, length(vSeaW - cameraPosition))));   // near water shows its own body
   } else {
     // no planar pass (low tier): fake the shoreline / skyline reflection as a dark band just above the horizon

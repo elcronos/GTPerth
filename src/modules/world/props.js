@@ -130,7 +130,7 @@ export function create(G, { mats, roads, footprints = [], lamps = [] }) {
   { const ok = []; for (let i = 0; i < planePts.length; i += 2) if (!nearRoad(planePts[i], planePts[i + 1])) ok.push(planePts[i], planePts[i + 1]); planePts.length = 0; planePts.push(...ok); }   // never in a carriageway
   const inFoot = (x, z) => footprints.some((f) => { const P = f.pts; let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { if ((P[i][1] > z) !== (P[j][1] > z) && x < ((P[j][0] - P[i][0]) * (z - P[i][1])) / (P[j][1] - P[i][1]) + P[i][0]) c = !c; } return c; });
   const keep = (arr, pad = 0) => { const o = []; for (let i = 0; i < arr.length; i += 2) if (!inFoot(arr[i], arr[i + 1]) && !inFoot(arr[i] + pad, arr[i + 1]) && !inFoot(arr[i] - pad, arr[i + 1]) && !inFoot(arr[i], arr[i + 1] + pad) && !inFoot(arr[i], arr[i + 1] - pad)) o.push(arr[i], arr[i + 1]); return o; };
-  const pm = leafMat(leafTex, 0x8c829c), pb = barkMat();   // desaturating tint: the leaf texture is lime; GTA greens are dusty
+  const pm = leafMat(leafTex, 0x868c80), pb = barkMat();   // desaturating tint: the leaf texture is lime; GTA greens are dusty
   // avenue variety: jitter along the kerb, skip ~12% of slots, two crown archetypes, wide size range
   const plane2 = treeGeo({ seed: 17, height: 10.5, trunkR: 0.27, branches: 12, leafSize: 1.9, density: 1.9, lean: 0.6 });
   const pk = keep(planePts, 1.2), pA = [], pB = [];
@@ -150,9 +150,9 @@ export function create(G, { mats, roads, footprints = [], lamps = [] }) {
   const parkPts = poissonDisk({ x0: -900, z0: 520, w: 2900, h: 1300, r: 24, rng, accept: (x, z) => isLand(x, z) && z > 520 && distPoly(x, z, SHORE_S) > 10 && distPoly(x, z, SHORE_S) < 170 && !nearRoad(x, z) && !inFoot(x, z) && !(x > -300 && x < -130 && z > 1250 && z < 1400) });
   const langPts = poissonDisk({ x0: 300, z0: -250, w: 1700, h: 900, r: 26, rng, accept: (x, z) => isLand(x, z) && distPoly(x, z, SHORE_N) < 140 && distPoly(x, z, SHORE_N) > 8 && !nearRoad(x, z) && !inFoot(x, z) });
   const foreshore = poissonDisk({ x0: -1400, z0: -350, w: 1300, h: 1000, r: 34, rng, accept: (x, z) => isLand(x, z) && heightAt(x, z) < 8 && distPoly(x, z, SHORE_N) < 120 && !nearRoad(x, z) && !inFoot(x, z) });
-  const em = leafMat(euTex, 0x9a9aa8), eb = barkMat(); eb.color.set(0xb8ad98);   // grey-green crowns on pale smooth trunks   // eucalypt olive / grey-green (photo-matched)
+  const em = leafMat(euTex, 0x949a8a), eb = barkMat(); eb.color.set(0xb8ad98);   // grey-green crowns on pale smooth trunks   // eucalypt olive / grey-green (photo-matched)
   group.add(scatter(G, { parts: [{ geo: euc.trunk, material: eb }, { geo: euc.leaves, material: em }], points: [...eucPts, ...parkPts.slice(0, Math.floor(parkPts.length / 4) * 2)], heightAt, scale: [0.7, 1.3], tint: { color: 0xffffff, l: 0.1, h: 0.02 }, fade: hiT ? [900, 1250] : [600, 900], cell: 80, seed: 8, sway: { amp: 0.05, freq: 0.7, height: 16 } }).group);
-  const em2 = leafMat(euTex, 0x9496a2), eb2 = barkMat(); eb2.color.set(0xa89c88);
+  const em2 = leafMat(euTex, 0x8e9486), eb2 = barkMat(); eb2.color.set(0xa89c88);
   group.add(scatter(G, { parts: [{ geo: euc2.trunk, material: eb2 }, { geo: euc2.leaves, material: em2 }], points: [...langPts, ...foreshore, ...parkPts.slice(Math.floor(parkPts.length / 4) * 2)], heightAt, scale: [0.65, 1.6], tint: { color: 0xffffff, l: 0.2, h: 0.03 }, fade: [700, 1000], cell: 80, seed: 9, sway: { amp: 0.05, freq: 0.8, height: 11 } }).group);
   // Kings Park bushland as photographed from the city: a closed, lumpy olive canopy over the whole of Mount Eliza
   // and the escarpment, with a dark shrub understorey. Dense low-cost canopy clumps fill between the full trees.

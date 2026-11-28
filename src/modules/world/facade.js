@@ -205,7 +205,7 @@ float fcBand(float x, float w, float aa) { return (1.0 - smoothstep(w - 0.5 * aa
   // final albedo / metal
   if (shop > 0.5) gl *= 0.5;   // shop glass: darker, less mirror, interiors read
   gl = min(gl * 1.35, vec3(0.9));   // brighter mirror: facing the sky and the street, glass reads lighter than the road
-  frame = min(frame, vec3(0.72));   // no blown-out white cladding slabs
+  frame = min(frame, vec3(0.58));   // no blown-out white cladding slabs
   vec3 spandrel = gl * 0.6;
   frame *= mix(1.0, 0.45, uNight * (1.0 - shop));   // unlit cladding drops away at night
   vec3 glassAlb = mix(gl, spandrel, slab);

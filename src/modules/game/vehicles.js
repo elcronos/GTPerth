@@ -61,7 +61,7 @@ export function buildCarModel(kind, color, M, simple = false) {
     const group = new Group(); group.add(tm);
     const S = LIB[TRIPO[kind]].S;
     if (K.police) for (const s of [-1, 1]) { const b = new Mesh(new BoxGeometry(0.22, 0.07, 0.42), s > 0 ? M.blue : M.red); b.position.set(-0.25, S.H + 0.01, s * 0.28); group.add(b); }
-    for (const s of [-1, 1]) { const t = new Mesh(new BoxGeometry(0.02, 0.1, 0.3), M.tail); t.position.set(-S.L / 2 + 0.02, S.H * 0.58, s * S.W * 0.3); group.add(t); }
+    // (the scans carry their own tail lights: no add-on boxes, which stuck out past the curved bumpers)
     if (M.contact) { const cs = new Mesh(new PlaneGeometry(S.L * 1.1, S.W * 1.22), M.contact); cs.rotation.x = -Math.PI / 2; cs.position.y = 0.03; cs.renderOrder = 1; group.add(cs); }
     return { group, wheels: [], K: { ...K, L: S.L, W: S.W }, wr };
   }

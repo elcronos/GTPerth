@@ -192,7 +192,7 @@ vec4 gW; vec2 gXZ; float gRock;
   float farV = max(smoothstep(260.0, 650.0, camDg) * gW.z, smoothstep(700.0, 1300.0, camDg) * inKP * (1.0 - gW.w));   // Kings Park reads as canopy once its trees fade
   if (farV > 0.001) {
     float can = smoothstep(0.38, 0.62, vnoise3(vec3(gXZ * 0.11, 2.0)) * 0.65 + vnoise3(vec3(gXZ * 0.31, 4.0)) * 0.35);
-    vec3 canC = mix(vec3(0.018, 0.028, 0.014), vec3(0.10, 0.125, 0.055), can * can) * (0.85 + 0.3 * vnoise3(vec3(gXZ * 0.02, 7.0)));
+    vec3 canC = mix(vec3(0.02, 0.026, 0.018), vec3(0.092, 0.104, 0.07), can * can) * (0.85 + 0.3 * vnoise3(vec3(gXZ * 0.02, 7.0)));
     alb = mix(alb, DBG_KP ? vec3(1.0, 0.0, 0.0) : canC, farV * 0.9);
   }
   // limestone banding course across the EQ paving: a 0.9 m pale strip every 10.8 m (world space, on the pavers only)
