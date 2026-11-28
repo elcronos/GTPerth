@@ -105,10 +105,15 @@ float rmVN(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f
 }`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor * (1.0 - 0.45 * rmPolish), 0.55, rmPaint);')
       .replace('#include <aomap_fragment>', `
+  { // shade colour: the sky probe makes up-facing ground in shadow navy; real shade on stone/asphalt is near-neutral
+    vec3 idf = reflectedLight.indirectDiffuse; float il = dot(idf, vec3(0.299, 0.587, 0.114));
+    reflectedLight.indirectDiffuse = mix(idf, vec3(il) * vec3(1.06, 1.0, 0.9), 0.65);
+    vec3 isp = reflectedLight.indirectSpecular; reflectedLight.indirectSpecular = mix(isp, vec3(dot(isp, vec3(0.299, 0.587, 0.114))), 0.5);
+  }
   { // street-lamp light map (props.js): albedo-lit warm pools at night
     vec2 luv = (vWthPos.xz - uLampBox.xy) / uLampBox.zw;
     float lamp = texture2D(uLampMap, luv).r * step(0.0, luv.x) * step(luv.x, 1.0) * step(0.0, luv.y) * step(luv.y, 1.0);
-    reflectedLight.indirectDiffuse += diffuseColor.rgb * vec3(1.0, 0.74, 0.46) * (lamp * lamp * 5.0 + lamp * 0.2 + 0.005) * uNight;
+    reflectedLight.indirectDiffuse += diffuseColor.rgb * vec3(1.0, 0.74, 0.46) * (lamp * lamp * 3.6 + lamp * 0.12 + 0.004) * uNight;
   }
 #include <aomap_fragment>`);
   });

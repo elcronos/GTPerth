@@ -7,7 +7,7 @@
 // Drives: G.sun (dir / colour / intensity → light, atmos, fog in-scatter), sky dome uniforms, the sky-matched
 // environment map (re-baked every few seconds), post exposure / grade, shadow refits, night emissives
 // (G.nightMats registry), window lights (shared uNight uniform), stars + moon.
-import { HemisphereLight, Vector3, Color, BufferGeometry, Float32BufferAttribute, Points, PointsMaterial, Sprite, SpriteMaterial, CanvasTexture, SRGBColorSpace, AdditiveBlending } from 'three';
+import { HemisphereLight, AmbientLight, Vector3, Color, BufferGeometry, Float32BufferAttribute, Points, PointsMaterial, Sprite, SpriteMaterial, CanvasTexture, SRGBColorSpace, AdditiveBlending } from 'three';
 import { sharedUniform } from '../../cookbook/engine/patch.js';
 import { syncAtmos } from '../../cookbook/lighting/atmos.js';
 import { patchUniforms } from '../../cookbook/engine/patch.js';
@@ -29,14 +29,14 @@ export function solar(hoursAWST) {
 
 // keyframes by solar elevation (deg). Linear colours.
 const K = [
-  { el: -18, zen: [0.0016, 0.0024, 0.0062], hor: [0.016, 0.013, 0.02], sun: [0.55, 0.65, 1.0], si: 0.0, fogSc: [0.10, 0.11, 0.16], sat: 1.1, key: 0.1, amax: 2.0, env: 0.28, glow: 0.2 },
-  { el: -8, zen: [0.004, 0.008, 0.024], hor: [0.05, 0.035, 0.05], sun: [0.6, 0.6, 0.9], si: 0.0, fogSc: [0.25, 0.22, 0.28], sat: 1.12, key: 0.09, amax: 2.4, env: 0.55, glow: 0.4 },
+  { el: -18, zen: [0.0016, 0.0024, 0.0062], hor: [0.016, 0.013, 0.02], sun: [0.55, 0.65, 1.0], si: 0.0, fogSc: [0.10, 0.11, 0.16], sat: 1.1, key: 0.075, amax: 1.4, env: 0.28, glow: 0.2 },
+  { el: -8, zen: [0.004, 0.008, 0.024], hor: [0.05, 0.035, 0.05], sun: [0.6, 0.6, 0.9], si: 0.0, fogSc: [0.25, 0.22, 0.28], sat: 1.12, key: 0.08, amax: 1.8, env: 0.55, glow: 0.4 },
   { el: -3, zen: [0.012, 0.025, 0.075], hor: [0.42, 0.20, 0.13], sun: [1.0, 0.42, 0.22], si: 0.0, fogSc: [0.75, 0.42, 0.33], sat: 1.2, key: 0.12, amax: 4, env: 0.8, glow: 0.9 },
   { el: 0.5, zen: [0.05, 0.085, 0.18], hor: [1.0, 0.46, 0.22], sun: [1.0, 0.48, 0.24], si: 6.0, fogSc: [0.98, 0.58, 0.38], sat: 1.22, key: 0.17, amax: 2.6, env: 1.5, glow: 1.5 },
   { el: 8, zen: [0.085, 0.165, 0.32], hor: [0.92, 0.58, 0.32], sun: [1.0, 0.6, 0.33], si: 11.5, fogSc: [0.78, 0.58, 0.46], sat: 1.24, key: 0.21, amax: 1.6, env: 1.25, glow: 1.1 },
-  { el: 20, zen: [0.075, 0.17, 0.40], hor: [0.75, 0.68, 0.58], sun: [1.0, 0.8, 0.6], si: 13.2, fogSc: [0.64, 0.64, 0.66], sat: 1.14, key: 0.225, amax: 2.2, env: 1.05, glow: 1.0 },
-  { el: 45, zen: [0.045, 0.15, 0.48], hor: [0.55, 0.66, 0.78], sun: [1.0, 0.92, 0.82], si: 14.2, fogSc: [0.70, 0.76, 0.86], sat: 1.1, key: 0.23, amax: 1.7, env: 0.75, glow: 0.8 },
-  { el: 90, zen: [0.04, 0.15, 0.50], hor: [0.50, 0.64, 0.80], sun: [1.0, 0.96, 0.9], si: 14.6, fogSc: [0.66, 0.74, 0.86], sat: 1.1, key: 0.23, amax: 1.7, env: 0.75, glow: 0.7 },
+  { el: 20, zen: [0.075, 0.17, 0.40], hor: [0.75, 0.68, 0.58], sun: [1.0, 0.8, 0.6], si: 13.2, fogSc: [0.64, 0.64, 0.66], sat: 1.18, key: 0.25, amax: 2.2, env: 1.15, glow: 1.0 },
+  { el: 45, zen: [0.045, 0.15, 0.48], hor: [0.55, 0.66, 0.78], sun: [1.0, 0.92, 0.82], si: 14.2, fogSc: [0.70, 0.76, 0.86], sat: 1.16, key: 0.255, amax: 1.7, env: 0.95, glow: 0.8 },
+  { el: 90, zen: [0.04, 0.15, 0.50], hor: [0.50, 0.64, 0.80], sun: [1.0, 0.96, 0.9], si: 14.6, fogSc: [0.66, 0.74, 0.86], sat: 1.16, key: 0.255, amax: 1.7, env: 0.95, glow: 0.7 },
 ];
 const lerp = (a, b, t) => a + (b - a) * t;
 const lerp3 = (a, b, t, out) => { out[0] = lerp(a[0], b[0], t); out[1] = lerp(a[1], b[1], t); out[2] = lerp(a[2], b[2], t); return out; };
@@ -84,6 +84,8 @@ export function createDayCycle(G, { sky, env, shadows }) {
   G.scene.add(stars, moon);
   // warm ground bounce: sunlit pavement and stone throw light back up onto facades, car flanks and shadow sides
   const bounce = new HemisphereLight(0x000000, 0xa08a6e, 0); bounce.name = 'ground-bounce'; G.scene.add(bounce);
+  // neutral-warm skylight floor for up-facing ground in shadow (the sky probe alone left shade blue-black)
+  const fill = new AmbientLight(0xffe6cc, 0); fill.name = 'shade-fill'; G.scene.add(fill);
   const moonDir = new Vector3(0.55, 0.62, -0.56).normalize();   // a waxing moon high in the north-east sky
   const U = sky.material.uniforms, P = () => G.post && G.post.params;
   const base = P() ? { sat: P().sat, vol: P().volStrength, bloom: P().bloomStrength } : null;
@@ -108,6 +110,7 @@ export function createDayCycle(G, { sky, env, shadows }) {
       G.sun.intensity = lerp(k.si, 0.5, m);
     }
     bounce.intensity = Math.max(0, G.sun.intensity) * 0.055 * (1 - night) * Math.min(1, Math.max(0, el / 6));
+    fill.intensity = Math.max(0, G.sun.intensity) * 0.018 * (1 - night) * Math.min(1, Math.max(0, el / 6));
     syncAtmos(G);
     U.uZenith.value.fromArray(k.zen); U.uHorizon.value.fromArray(k.hor); U.uSunTint.value.fromArray(k.sun);
     U.uCloud.value[0] = cover0 * (1 - 0.8 * night);   // moonlit clouds: thin them out instead of drawing them sunlit
@@ -115,7 +118,7 @@ export function createDayCycle(G, { sky, env, shadows }) {
     if (patchUniforms.uFogScatter) patchUniforms.uFogScatter.value.fromArray(k.fogSc);
     if (G.scene.environmentIntensity != null) G.scene.environmentIntensity = k.env;
     const p = P();
-    if (p) { p.adaptKey = k.key; p.adaptMax = k.amax; p.sat = k.sat; if (base) { p.volStrength = base.vol * (1 - night); p.bloomStrength = base.bloom * (1 + 0.6 * night); } }
+    if (p) { p.adaptKey = k.key; p.adaptMax = k.amax; p.sat = k.sat; if (base) { p.volStrength = base.vol * (1 - night); p.bloomStrength = base.bloom * (1 + 2.2 * night); } }
     uNight.value = Math.min(1, Math.max(0, (4 - el) / 10));          // lights come on through sunset
     if (U.uLowSun) U.uLowSun.value = (1 - Math.min(1, Math.max(0, (el - 6) / 14))) * (el > -2 ? 1 : 0);
     if (patchUniforms.uCharRim) {   // character rim: warm back-light while the sun is low, moon-blue at night

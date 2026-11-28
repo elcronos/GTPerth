@@ -77,7 +77,7 @@ export function create(G, { mats }) {
   for (const o of ground.meshes) root.add(o);
   const roads = Roads.create(G, { mats });
   for (const o of roads.meshes) root.add(o);
-  const facade = facadeMaterial(); facade.envMapIntensity = 1.6;   // vertical glass/stone needs more sky+street reflection than the ground
+  const facade = facadeMaterial(); facade.envMapIntensity = 1.25;   // vertical glass/stone needs more sky+street reflection than the ground
   const towers = Towers.create(G, { material: facade });
   for (const o of towers.meshes) root.add(o);
   const lm = Landmarks.create(G, { mats });

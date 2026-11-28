@@ -173,8 +173,9 @@ vec4 gW; vec2 gXZ; float gRock;
   { // lawn anti-tiling: a second rotated, rescaled sample blended by noise; turf colour drifts at 8-40 m with
     // dry summer patches (Perth lawns are never one green) and faint 4 m mowing stripes
     vec3 aL2 = texture2D(tLA, mat2(0.8, -0.6, 0.6, 0.8) * gXZ * uSc.y * 0.41 + 0.37).rgb;
-    aL = mix(aL, aL2, smoothstep(0.3, 0.7, vnoise3(vec3(gXZ * 0.09, 11.0))));
-    float lt = vnoise3(vec3(gXZ * 0.025, 13.0)) * 0.6 + vnoise3(vec3(gXZ * 0.12, 17.0)) * 0.4;
+    aL = mix(aL, aL2, smoothstep(0.3, 0.7, vnoise3(vec3(mat2(0.6, 0.8, -0.8, 0.6) * gXZ * 0.09, 11.0))));
+    vec2 rq = mat2(0.79, -0.61, 0.61, 0.79) * gXZ, rq2 = mat2(0.37, 0.93, -0.93, 0.37) * gXZ;   // rotated: value noise must not line up with the street grid
+    float lt = vnoise3(vec3(rq * 0.025, 13.0)) * 0.5 + vnoise3(vec3(rq2 * 0.07, 17.0)) * 0.3 + vnoise3(vec3(rq * 0.19, 19.0)) * 0.2;
     aL *= mix(vec3(0.82, 1.04, 0.78), vec3(1.0, 1.06, 0.86), smoothstep(0.3, 0.6, lt));
     aL = mix(aL, aL * vec3(1.45, 1.22, 0.78), smoothstep(0.66, 0.84, lt) * 0.85);
   }
@@ -203,10 +204,15 @@ vec4 gW; vec2 gXZ; float gRock;
       .replace('#include <roughnessmap_fragment>', `float roughnessFactor = roughness * (texture2D(tPO, gXZ * uSc.x).g * gW.x + 0.9 * gW.y + 0.93 * gW.z + 0.88 * gW.w);
 roughnessFactor = mix(roughnessFactor, 0.85, gRock);`)
       .replace('#include <aomap_fragment>', `
+  { // shade colour: the sky probe makes up-facing ground in shadow navy; real shade on stone/asphalt is near-neutral
+    vec3 idf = reflectedLight.indirectDiffuse; float il = dot(idf, vec3(0.299, 0.587, 0.114));
+    reflectedLight.indirectDiffuse = mix(idf, vec3(il) * vec3(1.06, 1.0, 0.9), 0.65);
+    vec3 isp = reflectedLight.indirectSpecular; reflectedLight.indirectSpecular = mix(isp, vec3(dot(isp, vec3(0.299, 0.587, 0.114))), 0.5);
+  }
   { // street-lamp light map (props.js): albedo-lit warm pools at night
     vec2 luv = (vWthPos.xz - uLampBox.xy) / uLampBox.zw;
     float lamp = texture2D(uLampMap, luv).r * step(0.0, luv.x) * step(luv.x, 1.0) * step(0.0, luv.y) * step(luv.y, 1.0);
-    reflectedLight.indirectDiffuse += diffuseColor.rgb * vec3(1.0, 0.74, 0.46) * (lamp * lamp * 5.0 + lamp * 0.2 + 0.005) * uNight;
+    reflectedLight.indirectDiffuse += diffuseColor.rgb * vec3(1.0, 0.74, 0.46) * (lamp * lamp * 3.6 + lamp * 0.12 + 0.004) * uNight;
   }
 #include <aomap_fragment>`)
       .replace('#include <normal_fragment_maps>', `{

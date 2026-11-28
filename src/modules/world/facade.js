@@ -159,7 +159,7 @@ float fcBand(float x, float w, float aa) { return (1.0 - smoothstep(w - 0.5 * aa
   // per-panel tint/roughness variation; oil-canning tilt (faded with distance)
   vec3 gl = vGlass * (0.95 + 0.1 * rnd2) * (0.85 + 0.3 * fcH(vec2(seed, 3.7))) * mix(1.0, 0.55, far);   // per-tower value; far glass darker (no ghost skyline)
   fcRough = mix(0.08 + 0.05 * rnd, 0.30, far);
-  fcTilt = (vec2(rnd, rnd2) - 0.5) * 0.022 * (1.0 - far);
+  fcTilt = (vec2(rnd, rnd2) - 0.5) * 0.04 * (1.0 - far);
   // ---------------- interior mapping (rooms behind the glass)
   vec3 V = normalize(vWthPos - cameraPosition);
   vec3 Nw = normalize(vWthN);

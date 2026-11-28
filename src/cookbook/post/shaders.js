@@ -510,7 +510,7 @@ void main() {
   col *= e;
   vec3 t = mix(acesHill(col), agx(col), uAgx);
   t = pow(t, vec3(uLook));
-  t = max(t - 0.003, 0.0) / 0.997;                           // black point: shadows reach true black like the references
+  t = max(t - 0.0045, 0.0) / 0.9955;                           // black point: shadows reach true black like the references
   float l = luma(t);
   t = max(mix(vec3(l), t, uSat), 0.0);
   // S-curve on luminance (keeps hue), split tone by luminance (cool shadows, warm highlights)
@@ -518,6 +518,7 @@ void main() {
   float ls = mix(l, l * l * (3.0 - 2.0 * l), uContrast);
   t *= ls / max(l, 1e-4);
   t *= mix(uSplitS, uSplitH, smoothstep(0.05, 0.65, ls));
+  { float sm = smoothstep(0.22, 0.03, ls); t *= mix(vec3(1.0), vec3(1.05, 0.985, 0.9), sm); }   // shade reads neutral-warm like the references, not cyan
   float r = length(d * vec2(uAspect, 1.0)) / length(vec2(uAspect, 1.0) * 0.5);
   t *= 1.0 - uVig * smoothstep(0.35, 1.05, r) * (0.6 + 0.4 * r);
   t = toSRGB(clamp(t, 0.0, 1.0));

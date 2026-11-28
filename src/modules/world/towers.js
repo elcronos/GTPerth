@@ -327,7 +327,7 @@ export function osmBuildings(rng) {
     else if (/apartments|residential|hotel|dormitory/.test(type)) { style = tallish ? 'resi' : 'punched'; const tn = 0.36 + r() * 0.12; frame = [tn, tn * 0.98, tn * 0.93]; glass = [GL.grey, GL.teal, GL.clear][(r() * 3) | 0]; fh = 3.1; }
     else if (/church|cathedral|chapel|civic|public|government|courthouse/.test(type)) { style = 'punched'; frame = FR.sandstone; glass = GL.dark; pw = 3; fh = 4.5; }
     else if (/train_station|transportation|retail|supermarket/.test(type)) { style = 'curtain'; frame = FR.alu; glass = GL.clear; pw = 2; fh = 4.5; }
-    else if (tallish) { style = ['curtain', 'curtain', 'curtain', 'fins', 'ribbon'][(r() * 5) | 0]; frame = [FR.alu, FR.dark, FR.dark, FR.dark, FR.alu][(r() * 5) | 0]; glass = [GL.blue, GL.blue, GL.blue, GL.grey, GL.teal, GL.dark][(r() * 6) | 0]; pw = 1.3 + r() * 1.0; fh = 3.6 + r() * 0.5; }
+    else if (tallish) { style = ['curtain', 'curtain', 'fins', 'ribbon', 'punched', 'ribbon'][(r() * 6) | 0]; frame = [FR.alu, FR.dark, FR.lightAlu, FR.white, FR.precast, FR.cream, FR.sandstone][(r() * 7) | 0]; glass = [GL.blue, GL.blue, GL.silver, GL.grey, GL.teal, GL.bronze, GL.green, GL.dark][(r() * 8) | 0]; pw = 1.3 + r() * 1.0; fh = 3.6 + r() * 0.5; }
     else { style = ['punched', 'ribbon', 'curtain'][(r() * 3) | 0]; frame = [FR.cream, FR.sandstone, FR.precast, FR.alu][(r() * 4) | 0]; glass = GL.dark; pw = 1.8 + r(); fh = 3.6; }
     const nm = b.n && NAMED_STYLE.find(([re]) => re.test(b.n));
     let mast = null;

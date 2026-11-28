@@ -46,7 +46,7 @@ export function createTraffic(G, { lanes, M, col, peds, getPlayer }) {
     }
     return null;
   }
-  const T = { cars, target: G.quality.tier === 'high' || G.quality.tier === 'ultra' ? 26 : 9, honk: null, onHitPed: null };
+  const T = { cars, target: G.quality.tier === 'high' || G.quality.tier === 'ultra' ? 34 : 9, honk: null, onHitPed: null };
   T.update = (dt) => {
     const pl = getPlayer();
     const focus = G.camLocked && G.focus ? G.focus : pl.vehicle ? pl.vehicle : { x: pl.x, z: pl.z };

@@ -8,7 +8,7 @@
 // Cost: 6 scene renders at 64-256² + PMREM. Never per frame.
 import { CubeCamera, WebGLCubeRenderTarget, HalfFloatType, PMREMGenerator, Vector3, Scene, Mesh, BoxGeometry, ShaderMaterial, BackSide } from 'three';
 
-const SIZE = { low: 0, med: 64, high: 128, ultra: 256 };
+const SIZE = { low: 0, med: 64, high: 256, ultra: 256 };
 
 export function createCityProbe(G, { sky }) {
   const size = SIZE[G.quality.tier] ?? 128;

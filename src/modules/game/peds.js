@@ -34,8 +34,10 @@ const CBD_LOOPS = (() => {
     const side = [[], []];
     for (let i = 0; i < r.pts.length - 1; i++) { const [ax, az] = r.pts[i], [bx, bz] = r.pts[i + 1], l = Math.hypot(bx - ax, bz - az); if (l < 1) continue; const nx = (bz - az) / l, nz = -(bx - ax) / l;
       for (let d = 0; d < l; d += 10) for (const [k, sg] of [[0, 1], [1, -1]]) { const px = ax + (bx - ax) * d / l, pz = az + (bz - az) * d / l, o = r.w / 2 + 2.3; const x = px + nx * o * sg, z = pz + nz * o * sg; if (isLand(x, z) && !nearRoad(x, z)) side[k].push([x, z]); } }
-    if (side[0].length + side[1].length < 8) continue;
-    out.push([...side[0], ...side[1].reverse()]);
+    // one footpath run per unbroken stretch, walked there and back (a loop across the carriageway would send people
+    // strolling down the lane lines)
+    for (const S of side) { let run = []; const flush = () => { if (run.length >= 4) out.push([...run, ...run.slice(1, -1).reverse()]); run = []; };
+      for (const q of S) { if (run.length && Math.hypot(q[0] - run[run.length - 1][0], q[1] - run[run.length - 1][1]) > 13) flush(); run.push(q); } flush(); }
   }
   return out;
 })();
@@ -69,7 +71,7 @@ export function createPeds(G, { avatars, col }) {
   const R = () => Math.random();
   const busy = G.quality.tier === 'high' || G.quality.tier === 'ultra';
   VIS_R = busy ? 220 : 140; SHADOW_R = busy ? 35 : 25;   // lived-in promenade on desktop; phones keep the light crowd
-  for (let i = 0; i < (busy ? 22 : 10); i++) { const L = LOOPS.eq, w = L[Math.floor(R() * L.length)]; add(R() < 0.4 ? 'stroll' : 'walk', w[0] + (R() - 0.5) * 4, w[1] + (R() - 0.5) * 4, 'eq'); }
+  for (let i = 0; i < (busy ? 30 : 10); i++) { const L = LOOPS.eq, w = L[Math.floor(R() * L.length)]; add(R() < 0.4 ? 'stroll' : 'walk', w[0] + (R() - 0.5) * 4, w[1] + (R() - 0.5) * 4, 'eq'); }
   for (let i = 0; i < (busy ? 8 : 4); i++) { const L = LOOPS.landing, w = L[Math.floor(R() * L.length)]; add('stroll', w[0], w[1], 'landing'); }
   for (let i = 0; i < 3; i++) { const L = LOOPS.west, w = L[Math.floor(R() * L.length)]; add('jog', w[0], w[1], 'west', { avatar: i % 2 ? 'Sports_Male_04' : 'Sports_Female_02' }); }
   for (let i = 0; i < (busy ? 24 : 6); i++) { const L = LOOPS.sgt, w = L[Math.floor(R() * L.length)]; add(R() < 0.3 ? 'stroll' : 'walk', w[0], w[1], 'sgt').ch.root.userData.noReflect = true; }   // CBD walkers never reach the river mirror
@@ -98,7 +100,7 @@ export function createPeds(G, { avatars, col }) {
     for (const t of [0, 0.33, 0.66]) PATH_CANDS.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, path, (i + 1) % path.length]); }
   S.topUp = (camPos, pl, want) => {
     const fx = pl.x - camPos.x, fz = pl.z - camPos.z, fl = Math.hypot(fx, fz) || 1, ux = fx / fl, uz = fz / fl;
-    const inView = (x, z) => { const dx = x - camPos.x, dz = z - camPos.z, dep = dx * ux + dz * uz, lat = Math.abs(-dx * uz + dz * ux); return dep > 8 && dep < 55 && lat < 0.5 * dep && lat > 2.5; };
+    const inView = (x, z) => { const dx = x - camPos.x, dz = z - camPos.z, dep = dx * ux + dz * uz, lat = Math.abs(-dx * uz + dz * ux); return dep > 8 && dep < 55 && lat < 0.8 * dep && lat > 2.5; };
     const depthOf = (x, z) => (x - camPos.x) * ux + (z - camPos.z) * uz;
     const BANDS = [[8, 20, 3], [20, 35, 3], [35, 55, 3]];   // spread the crowd in depth instead of one knot
     const count = (b) => list.filter((p) => { const q = p.ch.root.position, d = depthOf(q.x, q.z); return p.kind !== 'idle' && inView(q.x, q.z) && d >= b[0] && d < b[1]; }).length;
