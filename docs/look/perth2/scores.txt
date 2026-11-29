@@ -3,3 +3,7 @@ round 1 (r7): Bell Tower 5 (acc) / 4-5 (visual) · Ritz entrance 3 · ferry 6 ·
 round 2 (r8): Bell Tower 6 · Ritz entrance 4.5 (podium/glass fix landed after the render) · ferry 6.5 · junction 4.5 · night/moon 5
 gameplay bot (tools/qa/playtest_areas.json): carjack pull-out, 4-hit combo, officer draw+aim at 3 stars, no pile-up at the
 Riverside Dr / Barrack St signals, Mends St foreshore walk, ferry hijack (skipper thrown out), pause/resume — PASS (12 asserts)
+round 3 (r9): Bell Tower 6.5 · Ritz 4.5 (bronze podium not yet rendered) · ferry 6.5 · EQ trees 6.5 · animations 5
+round 4 (r10 + anim5): Bell Tower 7 · Ritz entrance 6 · EQ trees 6.5 · animations 5.5 → follow-up fixes rendered and checked
+(uppercut wind-up/strike, isosceles police aim, wider copper shells reading as one bell from the boardwalk, no deck glare)
+gameplay bots: playtest.json PASS (22 asserts), tools/qa/playtest_areas.json PASS (14 asserts incl. car + ferry steering direction)

@@ -15,7 +15,7 @@ function policeShirt(m) {
     sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
   { vec3 c = diffuseColor.rgb; float mx = max(c.r, max(c.g, c.b)), mn = min(c.r, min(c.g, c.b));
     float w = smoothstep(0.35, 0.6, mx) * (1.0 - smoothstep(0.07, 0.16, (mx - mn) / max(mx, 1e-3)));
-    diffuseColor.rgb = mix(c, c * vec3(0.55, 0.72, 0.95), w); }`);
+    diffuseColor.rgb = mix(c, c * vec3(0.4, 0.6, 0.95), w); }`);
   });
 }
 function charPatch(m) {
