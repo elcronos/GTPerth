@@ -1,4 +1,4 @@
-// Dust motes: tiny floating particles that only show where the sun reaches them — they read the sun's shadow map,
+// Dust motes: tiny floating particles that only show where the sun reaches them - they read the sun's shadow map,
 // so they light up inside sun shafts (doorways, gaps between containers) and vanish in shadow. Forward-scattering
 // HG phase: brightest when looking toward the sun. Slow Brownian drift + slight sparkle (tumbling facets).
 // Additive, fogged with lighting/atmos (transmittance), hidden in planar reflections.

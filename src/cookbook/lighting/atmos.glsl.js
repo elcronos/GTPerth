@@ -13,7 +13,7 @@
 // The fog starts uFogStart metres from the camera so the near field stays crisp.
 //
 // Uniforms (declared automatically for patched materials by engine/patch.js; ShaderMaterials paste
-// ATMOS_DECL and pass atmosUniforms() — see atmos.js):
+// ATMOS_DECL and pass atmosUniforms() - see atmos.js):
 //   uSunDir vec3 (normalized, TO the sun), uSunColor vec3 (linear colour * intensity, = DirectionalLight irradiance)
 //   uFogSigma vec3 (extinction per metre at base height), uFogScatter vec3 (ambient in-scatter radiance, HDR)
 //   uFogFalloff float (1/m), uFogBase float (m), uFogSunInscatter float (sun lobe strength), uFogStart float (m)

@@ -12,13 +12,14 @@ export function createParkedRows(G, M, { step = 7.5, fill = 0.55, seed = 11 } = 
   const slots = [];
   const ends = []; for (const r of ROADS) if (r.pts.length) { ends.push(r.pts[0], r.pts[r.pts.length - 1]); }
   for (const r of ROADS) {
-    if (!['p', 's', 'm'].includes(r.cls) || r.traffic === false) continue;
+    const mends = r.street === 'Mends Street';   // the South Perth shopping strip has kerbside parking on both sides
+    if (!['p', 's', 'm'].includes(r.cls) || (r.traffic === false && !mends)) continue;
     for (let i = 0; i < r.pts.length - 1; i++) {
       const [ax, az] = r.pts[i], [bx, bz] = r.pts[i + 1], L = Math.hypot(bx - ax, bz - az); if (L < 20) continue;
       const tx = (bx - ax) / L, tz = (bz - az) / L;
       for (let d = 10; d < L - 10; d += step) {
         const cx = ax + tx * d, cz = az + tz * d;
-        if (cx < BOX[0] || cx > BOX[1] || cz < BOX[2] || cz > BOX[3]) continue;
+        if (mends ? cz < 1392 || cz > 1505 : cx < BOX[0] || cx > BOX[1] || cz < BOX[2] || cz > BOX[3]) continue;
         if (ends.some((e) => Math.hypot(e[0] - cx, e[1] - cz) < 14)) continue;   // keep junctions clear
         for (const side of r.oneway ? [1] : [1, -1]) {
           if (rnd() > fill) continue;

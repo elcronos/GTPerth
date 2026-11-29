@@ -3,7 +3,7 @@
 // Heights from CTBUH / Wikipedia; positions from coordinates (see map.js) and street layout.
 import { OSM_BUILDINGS } from '../../osm_data.js';
 import { ShapeUtils, Vector2, BufferGeometry, Float32BufferAttribute, Mesh } from 'three';
-import { heightAt, isLand } from '../../map.js';
+import { heightAt, isLand, ROADS } from '../../map.js';
 import { rngFrom } from '../../cookbook/geo/noise.js';
 
 // ---------------------------------------------------------------- footprints (local, CCW seen from above)
@@ -114,7 +114,7 @@ export function addBuilding(A, b, footprints) {
       walls(A, P, y1, y1 + ph, T, { ...o, shop: false, style: 'solid', frame: o.frame.map((v) => v * 0.9), fh: 4, pw: 3 }, !!t.r);
       cap(A, insetPts(P, 0.35), y1 + ph, T, { ...o, roofCol: o.frame.map((v) => v * 0.8) });
     }
-    if (ti === 0 && footprints) footprints.push({ pts: P.map(T), name: b.name, h: t.h, base, shop: o.shop });
+    if (ti === 0 && footprints) footprints.push({ pts: P.map(T), name: b.name, g: b.g, h: t.h, base, shop: o.shop });
     y = y1;
   });
   // plant room + crown
@@ -279,7 +279,25 @@ const OSM_FIX = {
   w1566514457: () => ({ h: 82, name: 'Nine The Esplanade', style: 'fins', frame: [0.56, 0.57, 0.58], glass: [0.12, 0.17, 0.22], pw: 1.5, fh: 4.1 }),
   w1446272993: () => ({ h: 110.5, name: 'Equus', style: 'resi', frame: [0.50, 0.50, 0.49], glass: [0.12, 0.16, 0.20], pw: 1.5, fh: 3.4 }),   // 580 Hay St, 27 floors (CTBUH); untagged in OSM
   w1460944447: (b) => (b.h ? { style: 'resi', frame: [0.44, 0.45, 0.46], glass: [0.11, 0.15, 0.19], pw: 1.5, fh: b.h / b.lv } : null),
+  // South Perth, Mends St / Mill Point Rd. Civic Heart (Finbar): the tall tower is 37 storeys, 147.5 m, white frame and glass
+  // balconies; its 20-storey sibling (OSM 'Mends Tower') rises beside it
+  w1178701732: () => ({ h: 147.5, style: 'resi', frame: FR.white, glass: GL.grey, pw: 1.6, fh: 3.85 }),
+  w1178701731: () => ({ h: 74, style: 'resi', frame: FR.white, glass: GL.teal, pw: 1.6, fh: 3.5 }),
+  // Windsor Hotel (1898, J.J. Talbot Hobbs, Federation Filigree): two storeys of tuck-pointed red brick (Flemish bond); its cast-iron
+  // verandah wraps both street fronts (mends.js). The parapet stands clear of the verandah roof for the name
+  w167089595: () => ({ h: 10.4, style: 'punched', frame: [0.22, 0.075, 0.042], glass: [0.05, 0.05, 0.05], pw: 2.6, fh: 5.2, shop: false }),   // two 5.2 m storeys: no half row of windows in the parapet
+  // BP Mends St: the console shop beside the forecourt (the canopy itself is built in mends.js)
+  w167089603: () => ({ h: 4.6, style: 'curtain', frame: [0.62, 0.64, 0.62], glass: GL.clear, pw: 2.2, fh: 4.6, shop: false }),
+  // Old South Perth Post Office (1900) and the Historical Society: single-storey brick
+  w167089596: () => ({ h: 6.2, style: 'punched', frame: [0.38, 0.17, 0.1], glass: GL.dark, pw: 2.4, fh: 4.0, shop: false }),
 };
+// Mends Street, the jetty to Mill Point Rd: a strip of one- and two-storey shops (OSM leaves most untagged), painted render in
+// whites, greys, sand and charcoal; every one has a shopfront and awning (streetlife.js) and a named sign (mends.js)
+const MENDS_ST = [[-252.3, 1373.9], [-257.5, 1382.9], [-281.5, 1420.2], [-315.6, 1473.2], [-328, 1492.3], [-342.4, 1514.1], [-344.9, 1518]];
+export function distToLine(x, z, P) { let d = 1e9; for (let i = 0; i < P.length - 1; i++) { const p = P[i], q = P[i + 1], vx = q[0] - p[0], vz = q[1] - p[1], l2 = vx * vx + vz * vz || 1,
+  t = Math.max(0, Math.min(1, ((x - p[0]) * vx + (z - p[1]) * vz) / l2)); d = Math.min(d, Math.hypot(p[0] + vx * t - x, p[1] + vz * t - z)); } return d; }
+const MENDS_RENDER = [[0.6, 0.58, 0.54], [0.5, 0.5, 0.49], [0.54, 0.47, 0.37], [0.15, 0.15, 0.16], [0.62, 0.6, 0.57], [0.34, 0.37, 0.33], [0.44, 0.24, 0.15]];
+const MENDS_SKIP = new Set(['w167089599']);   // BP forecourt canopy (an open roof on columns, built in mends.js)
 const NAMED_COL = { white: [0.46, 0.46, 0.45], grey: [0.45, 0.45, 0.45], gray: [0.45, 0.45, 0.45], silver: [0.6, 0.62, 0.64], brown: [0.32, 0.22, 0.15], beige: [0.66, 0.58, 0.45], tan: [0.62, 0.5, 0.36],
   red: [0.5, 0.16, 0.1], yellow: [0.72, 0.6, 0.3], cream: [0.6, 0.56, 0.47], black: [0.08, 0.08, 0.08], blue: [0.15, 0.25, 0.45], green: [0.2, 0.32, 0.22], orange: [0.7, 0.35, 0.15], sandstone: FR.sandstone };
 function osmColour(c) {
@@ -306,6 +324,7 @@ export function osmBuildings(rng) {
     const key = b.p.map((q) => q[0].toFixed(1) + ',' + q[1].toFixed(1)).sort().join(';') + '|' + (b.mh || 0);
     if (seenRing.has(key)) return false; seenRing.add(key);
     if (/^Mister Walker$/.test(b.n || '')) return false;   // modelled by hand in landmarks.js (Mends Street Jetty)
+    if (MENDS_SKIP.has(b.g)) return false;
     if (b.part || b.keep) return true;   // keep: outlines restored because their parts cover only a sliver (tools/osm/restore_outlines.py)
     let xa = 1e9, xb = -1e9, za = 1e9, zb = -1e9; for (const q of b.p) { xa = Math.min(xa, q[0]); xb = Math.max(xb, q[0]); za = Math.min(za, q[1]); zb = Math.max(zb, q[1]); }
     return !partC.some(([x, z]) => x > xa && x < xb && z > za && z < zb && inPoly(x, z, b.p));
@@ -341,6 +360,11 @@ export function osmBuildings(rng) {
     const col = osmColour(b.col); if (col) frame = col;
     const fx = OSM_FIX[b.g]?.(b); let name = b.n || 'osm';
     if ((/Ritz-Carlton/.test(b.n || '') || inPoly(cx, cz, RITZ_OUTLINE)) && h < 30) { style = 'fins'; frame = [0.05, 0.036, 0.026]; glass = GL.bronze; pw = 1.2; fh = 4.4; }   // dark bronze + timber-screened podium (photos)
+    const mendsShop = sp && !b.part && !b.h && !mh && cz > 1365 && cz < 1560 && distToLine(cx, cz, MENDS_ST) < 46 && !HOUSE.test(type) && !/apartments|residential|construction/.test(type) && area > 60;
+    if (mendsShop) {
+      h = b.lv ? b.lv * 3.7 + 0.8 : area > 1400 ? 8.6 : area > 500 ? (r() < 0.5 ? 8.4 : 5.4) : 5.0 + r() * 0.8;
+      style = 'punched'; frame = MENDS_RENDER[(r() * MENDS_RENDER.length) | 0]; glass = GL.dark; pw = 2.0 + r() * 0.8; fh = 3.7;
+    }
     if (fx) { if (fx.h) h = fx.h; style = fx.style || style; frame = fx.frame || frame; glass = fx.glass || glass; pw = fx.pw || pw; fh = fx.fh || fh; if (fx.name) name = fx.name; }
     let pts = ring.map((p) => [p[0] - cx, p[1] - cz]);
     // a building drawn inside another (tower on its podium, tagged as two buildings): pull its walls 0.25 m in so the
@@ -348,7 +372,7 @@ export function osmBuildings(rng) {
     const insD = b.ins || 0;
     if (insD) pts = pts.map(([x, z]) => { const l = Math.hypot(x, z) || 1, k = Math.max(0.2, 1 - insD / l); return [x * k, z * k]; });
     let ground = 1e9; for (const p of ring) ground = Math.min(ground, heightAt(p[0], p[1]));
-    const shop = !inPoly(cx, cz, RITZ_OUTLINE) && !mh && !(HOUSE.test(type) || (h < 8 && sp) || /church|cathedral|chapel|civic|public|government|courthouse|parking|garage|shed|roof|service|industrial/.test(type)) && area > 120;
+    const shop = fx && fx.shop === false ? false : mendsShop || (!inPoly(cx, cz, RITZ_OUTLINE) && !mh && !(HOUSE.test(type) || (h < 8 && sp) || /church|cathedral|chapel|civic|public|government|courthouse|parking|garage|shed|roof|service|industrial/.test(type)) && area > 120);
     let tiers = [{ pts, h: h - mh, parapet: h > 12 ? undefined : 0 }];
     // podium + set-back tower: big-footprint towers get a 3-5 storey podium on the full plot and the shaft inset
     // 3.5-6 m (simple, near-convex outlines only); a third of the tallest also step in again near the top
@@ -360,8 +384,48 @@ export function osmBuildings(rng) {
         if (h > 110 && (Math.abs(cx + cz) % 3) < 1) { const top = insetPts(inner, 3); if (Math.abs(polyArea(top)) > ai * 0.5) { tiers[1].h = Math.round((h - mh) * 0.78); tiers.push({ pts: top, h: h - mh }); } }
       }
     }
-    out.push({ name, x: cx, z: cz, base: ground - 0.3 + mh, style, pw, fh, frame, glass, seed: 200 + out.length, shop,
+    out.push({ name, g: b.g, x: cx, z: cz, base: ground - 0.3 + mh, style, pw, fh, frame, glass, seed: 200 + out.length, shop,
       plant: h > 40 && !mast && !b.part, mast, tiers });
+  }
+  return out;
+}
+// Mends Street infill: OSM maps only some of the strip's buildings, but both sides are a continuous row of shops from the
+// Esplanade to Mill Point Rd. Free frontage (no mapped building within 9.4-22 m of the centreline, clear of side streets)
+// gets one- and two-storey shops on 7-13 m lots, 14-17 m deep, built on the same 9.4 m building line as the mapped ones.
+export function mendsInfill(all, rng) {
+  const polys = all.filter((b) => b.z > 1300 && b.z < 1620).map((b) => b.tiers[0].pts.map((p) => [p[0] + b.x, p[1] + b.z]));
+  const inPoly = (x, z, P) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) if ((P[i][1] > z) !== (P[j][1] > z) && x < ((P[j][0] - P[i][0]) * (z - P[i][1])) / (P[j][1] - P[i][1]) + P[i][0]) c = !c; return c; };
+  const others = ROADS.filter((r) => r.street !== 'Mends Street' && r.pts.some((p) => Math.hypot(p[0] + 300, p[1] - 1450) < 200));
+  const roadClear = (x, z) => others.every((r) => distToLine(x, z, r.pts) > r.w / 2 + 3.5);
+  const out = [], LINE = 9.4;
+  for (let si = 1; si < MENDS_ST.length - 2; si++) {
+    const a = MENDS_ST[si], b = MENDS_ST[si + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]), dx = (b[0] - a[0]) / L, dz = (b[1] - a[1]) / L;
+    for (const side of [-1, 1]) {
+      const nx = dz * side, nz = -dx * side;
+      const blocked = (t, o) => { const x = a[0] + dx * t + nx * o, z = a[1] + dz * t + nz * o; return !isLand(x, z) || !roadClear(x, z) || polys.some((P) => inPoly(x, z, P)); };
+      const free = (t) => !blocked(t, LINE + 0.6) && !blocked(t, LINE + 6);
+      const depthAt = (t) => { for (let o = LINE + 1; o <= LINE + 17; o += 1) if (blocked(t, o)) return o - LINE - 1; return 17; };
+      let t = 1;
+      while (t < L - 1) {
+        if (!free(t)) { t += 1; continue; }
+        let t1 = t; while (t1 < L - 1 && free(t1 + 1)) t1 += 1;
+        // split the free run into lots
+        let u = t; while (t1 - u >= 6) {
+          const w = Math.min(t1 - u, t1 - u - (7 + rng() * 6) < 6 ? t1 - u : 7 + rng() * 6), u1 = u + w;
+          let D = 17; for (let tt = u; tt <= u1; tt += 1) D = Math.min(D, depthAt(tt)); D = Math.min(D, 13 + rng() * 4);
+          if (D < 5.5) { u = u1; continue; }
+          const P = [[u, LINE], [u1, LINE], [u1, LINE + D], [u, LINE + D]].map(([tt, o]) => [a[0] + dx * tt + nx * o, a[1] + dz * tt + nz * o]);
+          let cx = 0, cz = 0; for (const p of P) { cx += p[0]; cz += p[1]; } cx /= 4; cz /= 4;
+          const two = rng() < 0.4, h = two ? 8.2 + rng() * 0.6 : 5.0 + rng() * 0.9;
+          let ground = 1e9; for (const p of P) ground = Math.min(ground, heightAt(p[0], p[1]));
+          out.push({ name: 'Mends St shops', g: 'mends-infill-' + out.length, x: cx, z: cz, base: ground - 0.3, style: 'punched', pw: 2.0 + rng() * 0.8, fh: 3.7,
+            frame: MENDS_RENDER[(rng() * MENDS_RENDER.length) | 0], glass: GL.dark, seed: 900 + out.length, shop: true, plant: false, mast: null,
+            tiers: [{ pts: P.map((p) => [p[0] - cx, p[1] - cz]), h, parapet: 0.9 }] });
+          polys.push(P); u = u1;
+        }
+        t = t1 + 1;
+      }
+    }
   }
   return out;
 }
@@ -370,6 +434,7 @@ export function create(G, { material }) {
   const footprints = [];
   const chunks = new Map();
   let all = osmBuildings(rng);
+  all.push(...mendsInfill(all, rngFrom(615)));
   if (G.params.has('bldmax')) all = all.slice(0, +G.params.get('bldmax'));
   for (const b of all) {
     const key = Math.floor(b.x / 400) + ',' + Math.floor(b.z / 400);

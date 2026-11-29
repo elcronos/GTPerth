@@ -1,6 +1,6 @@
 // No-op stand-ins, one per module, matching each module's public API. engine/boot.js swaps one in when a
 // non-critical module throws during create(), so the game still boots and the failure shows up as
-// __stats().modules[i].stub === true (a gate failure — never ship with a stub).
+// __stats().modules[i].stub === true (a gate failure - never ship with a stub).
 // Keep every stub's shape in sync with the real module's api: callers must not need `if (mod.isStub)`.
 const noop = () => {};
 export const STUBS = {

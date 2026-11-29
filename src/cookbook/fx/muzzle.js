@@ -1,4 +1,4 @@
-// Muzzle flash, physically plausible (NOT a giant star sprite — see references/defect-catalogue.md):
+// Muzzle flash, physically plausible (NOT a giant star sprite - see references/defect-catalogue.md):
 //  - three intersecting additive quads around the barrel axis form a short flame cone (rifle ~0.16 m long,
 //    pistol ~0.08 m, shotgun ~0.22 m wide), with a hot core, a Mach-disc bulge at ~35 % length and fbm breakup;
 //  - one small disc facing down the axis (what you see looking into the muzzle), with 3 faint prongs (flash hider);

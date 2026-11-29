@@ -1,7 +1,7 @@
 // Phone / tablet controls in the GTA mobile style: the move stick appears wherever the left thumb lands (input.js
 // twin-stick), the right half of the screen drags the camera, and a thumb arc of context buttons sits bottom-right:
 //   on foot:  ENTER/HIJACK (when a car or the ferry is near) · PUNCH · JUMP · SPRINT (hold)
-//   driving:  EXIT · HORN · BRAKE (hold, handbrake) — the stick is throttle / brake / steering
+//   driving:  EXIT · HORN · BRAKE (hold, handbrake) - the stick is throttle / brake / steering
 // plus a pause button top-right and a "rotate your phone" card in portrait.
 export function createTouchControls(G, { input, ctx }) {
   const root = document.getElementById('ui');
@@ -48,7 +48,7 @@ export function createTouchControls(G, { input, ctx }) {
     bAction.firstChild.textContent = c.inVehicle ? 'EXIT' : c.hijack ? 'HIJACK' : 'ENTER';
     bAction.style.visibility = !c.inVehicle && !c.canEnter ? 'hidden' : '';   // ENTER only when there is something to enter
     bPunch.firstChild.textContent = c.inVehicle ? (c.isFerry ? 'HORN' : 'HORN') : 'PUNCH';
-    bJump.firstChild.textContent = c.inVehicle ? (c.isFerry ? '—' : 'BRAKE') : 'JUMP';
+    bJump.firstChild.textContent = c.inVehicle ? (c.isFerry ? '' : 'BRAKE') : 'JUMP';
     bJump.classList.toggle('dim', c.inVehicle && c.isFerry);
     bSprint.hidden = c.inVehicle;
   });

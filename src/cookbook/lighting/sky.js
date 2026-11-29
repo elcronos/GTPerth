@@ -6,7 +6,7 @@
 //   import { createSky } from './lighting/sky.js';
 //   const sky = createSky(G);            // after installAtmos(G); adds sky.mesh to G.scene
 //   sky.update(dt, t)                    // optional (cloud drift uses the shared uTime anyway)
-//   sky.material.uniforms.uEnv.value = 1 // env-bake mode (no disk, clamped) — env-from-sky.js does this
+//   sky.material.uniforms.uEnv.value = 1 // env-bake mode (no disk, clamped) - env-from-sky.js does this
 //
 // ART.sky: zenith, horizon, groundTint (linear HDR radiance), cloudCover 0..1, cloudSharp 0..1,
 // sunGlow (aureole strength), burnGap 0..1, fogged (default true; false = airless/space: the sky skips the

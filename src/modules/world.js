@@ -2,7 +2,7 @@
 //   create(G, { mats }) → { update, colliders: Box3[], bounds: Box3, root, ground, quay, shed, anchors }
 //     ground  the walkable ground mesh (main.js patches it with ground/ground.js + planar reflection)
 //     quay    the quay-edge mesh above the sea (main.js adds reflected caustics to its material)
-//     shed    { group, box } — the roofed interior (main.js captures an interior probe for it)
+//     shed    { group, box } - the roofed interior (main.js captures an interior probe for it)
 //     anchors named points main.js dresses with lights, decals, FX emitters and scatter
 //   The far field is NOT built here: main.js adds backdrop/farfield.js rings (same fog, real parallax).
 //   showcase(G) → { cam, target }      (?show=world renders only this)

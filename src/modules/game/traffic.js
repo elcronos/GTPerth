@@ -125,7 +125,7 @@ export function createTraffic(G, { lanes, M, col, peds, getPlayer }) {
       // knock people over
       if (peds && Math.abs(c.speed) > 2.5) peds.hitByVehicle(c);
     }
-    // car vs car (and the player's car) — simple circle impulses
+    // car vs car (and the player's car) - simple circle impulses
     const all = pl.vehicle && pl.vehicle.K ? [...cars.filter((c) => c !== pl.vehicle), pl.vehicle] : cars;
     for (let a = 0; a < all.length; a++) for (let b = a + 1; b < all.length; b++) {
       const A = all[a], B = all[b]; const dx = B.x - A.x, dz = B.z - A.z, d = Math.hypot(dx, dz), m = (A.K.L + B.K.L) * 0.32;

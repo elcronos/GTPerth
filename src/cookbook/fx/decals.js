@@ -1,5 +1,5 @@
 // Impact decals: bullet holes (concrete/plaster), metal holes (bare-metal rim, paint chips, glows hot for ~1 s)
-// and scorch marks — one InstancedMesh, lit MeshStandardMaterial (so they react to sun/lamps/flashes), atlas
+// and scorch marks - one InstancedMesh, lit MeshStandardMaterial (so they react to sun/lamps/flashes), atlas
 // drawn once on a canvas, ring buffer (oldest replaced), polygonOffset instead of geometry offsets.
 // Flat static surfaces only (decals are quads, not projected meshes): keep size ≤ the surface you hit.
 import {

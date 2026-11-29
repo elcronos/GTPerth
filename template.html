@@ -47,7 +47,7 @@
     <div class="pause-stats">
       <div class="ps-row"><span>Location</span><b data-bind="p-loc">Elizabeth Quay</b></div>
       <div class="ps-row"><span>Cash</span><b data-bind="p-cash">$0</b></div>
-      <div class="ps-row"><span>Wanted</span><b data-bind="p-wanted">—</b></div>
+      <div class="ps-row"><span>Wanted</span><b data-bind="p-wanted">None</b></div>
     </div>
   </section>
 
@@ -77,6 +77,7 @@
       <div class="mm-north">N</div>
     </div>
     <div class="objective" data-bind="objective"></div>
+    <div class="mcard" data-bind="mcard" hidden></div>
     <div class="prompt3d" data-bind="prompt3d"><kbd data-bind="pkey">F</kbd><span data-bind="ptext"></span></div>
     <div class="vprompt" data-bind="vprompt"></div>
     <div class="loc" data-bind="loc"><b data-bind="loc1"></b><span data-bind="loc2"></span></div>
@@ -92,14 +93,14 @@
   <div class="boot-top"><span class="boot-loc">Perth Water</span><span class="boot-sep"></span><span class="boot-sub">Western Australia</span></div>
   <div class="boot-main">
     <div class="boot-wm"><span class="wm-small">Grand Theft</span><span class="wm-big">PERTH</span><span class="wm-rule"></span></div>
-    <div class="boot-card"><div class="boot-card-k">Tip</div><div class="boot-tip">Perth drives on the left. The Transperth ferry crosses to Mends Street in about seven minutes &mdash; you can do it faster.</div></div>
+    <div class="boot-card"><div class="boot-card-k">Tip</div><div class="boot-tip">Perth drives on the left. The Transperth ferry crosses to Mends Street in about seven minutes. You can do it faster.</div></div>
   </div>
   <div class="boot-foot">
     <div class="boot-prog"><div class="boot-row"><span class="boot-msg">Loading</span><span class="boot-pct">0%</span></div><div class="boot-bar"><i></i></div></div>
     <div class="boot-spin" aria-hidden="true"><svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="19"/><circle class="arc" cx="24" cy="24" r="19"/></svg></div>
   </div>
 </div>
-<script>(function(){var T=["Perth drives on the left. The Transperth ferry crosses to Mends Street in about seven minutes \u2014 you can do it faster.","The Bell Tower holds the Swan Bells: twelve of them rang at St Martin-in-the-Fields, London, for centuries.","Stay out of the river \u2014 Perth Water is deep at the quay walls. Ferries and jetties are your way across.","Push your luck and the WAPOL patrols will come for you. Lose them in the back streets of the CBD.","Barrack Street jetty runs ferries to South Perth around the clock in this version of Perth.","Hold the sprint key to run. Walk up to a car and press the action key to take it."],i=0,el=document.querySelector('#boot .boot-tip'),bar=document.querySelector('#boot .boot-bar>i'),pct=document.querySelector('#boot .boot-pct');if(el)setInterval(function(){i=(i+1)%T.length;el.classList.add('out');setTimeout(function(){el.textContent=T[i];el.classList.remove('out')},420)},6500);if(bar&&pct&&window.MutationObserver)new MutationObserver(function(){pct.textContent=Math.round(parseFloat(bar.style.width)||0)+'%'}).observe(bar,{attributes:true,attributeFilter:['style']});})();</script>
+<script>(function(){var T=["Perth drives on the left. The Transperth ferry crosses to Mends Street in about seven minutes. You can do it faster.","The Bell Tower holds the Swan Bells: twelve of them rang at St Martin-in-the-Fields, London, for centuries.","Stay out of the river: Perth Water is deep at the quay walls. Ferries and jetties are your way across.","Push your luck and the WAPOL patrols will come for you. Lose them in the back streets of the CBD.","Barrack Street jetty runs ferries to South Perth around the clock in this version of Perth.","Hold the sprint key to run. Walk up to a car and press the action key to take it."],i=0,el=document.querySelector('#boot .boot-tip'),bar=document.querySelector('#boot .boot-bar>i'),pct=document.querySelector('#boot .boot-pct');if(el)setInterval(function(){i=(i+1)%T.length;el.classList.add('out');setTimeout(function(){el.textContent=T[i];el.classList.remove('out')},420)},6500);if(bar&&pct&&window.MutationObserver)new MutationObserver(function(){pct.textContent=Math.round(parseFloat(bar.style.width)||0)+'%'}).observe(bar,{attributes:true,attributeFilter:['style']});})();</script>
 <noscript><p class="noscript">This game needs JavaScript and WebGL2.</p></noscript>
 <script>/*SCRIPT*/</script>
 </body>

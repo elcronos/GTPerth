@@ -20,7 +20,7 @@ const KINDS = {
 export const CAR_COLORS = [0xe8e8e6, 0x111215, 0x8a8f96, 0x1d2e4f, 0x6e1010, 0xc9c3b6, 0x2f3a33, 0x101a2a, 0xf0f0f0, 0x55595e, 0x3a6ea5, 0xa83a1a];
 
 let plateTex = null;
-function plateTexture() { // WA plate: white, black characters, "WA — THE STATE TO FLY" strip
+function plateTexture() { // WA plate: white, black characters, "WA - THE STATE TO FLY" strip
   if (plateTex) return plateTex;
   const c = document.createElement('canvas'); c.width = 256; c.height = 128; const g = c.getContext('2d');
   g.fillStyle = '#f4f4f0'; g.fillRect(0, 0, 256, 128); g.strokeStyle = '#111'; g.lineWidth = 6; g.strokeRect(4, 4, 248, 120);

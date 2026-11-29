@@ -590,7 +590,7 @@ export const SURFACES = {
   tarp:           s(tarp, 1, 0.006, 0x2f5fa8, 0.3, { note: 'PE tarp: folds, creases, scrim weave, fade, dirt (tint = tarp colour)' }),
   plastic:        s(plastic, 1, 0.0006, 0xd8a020, 0.1, { note: 'moulded stippled plastic, scuffs, dirt (tint = colour)' }),
   rubber:         s(rubber, 0.5, 0.0012, 0xffffff, 0.2, { note: 'black rubber, stipple, wear, dust' }),
-  rock:           s(rock, 4, 0.09, 0xffffff, 0.7, { note: 'ridged rock with strata, cracks, lichen — use triplanar' }),
+  rock:           s(rock, 4, 0.09, 0xffffff, 0.7, { note: 'ridged rock with strata, cracks, lichen - use triplanar' }),
   sand:           s(sand, 2, 0.012, 0xffffff, 0.9, { ground: true, note: 'wind ripples (~9 cm), grains, pebbles' }),
   snow:           s(snow, 2, 0.055, 0xffffff, 0.2, { ground: true, note: 'drifts, sastrugi, granular surface' }),
   ice:            s(ice, 2, 0.002, 0xffffff, 0.0, { ground: true, note: 'dark clear ice with white fracture lines, bubbles, frost' }),

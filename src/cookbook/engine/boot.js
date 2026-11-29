@@ -59,7 +59,7 @@ export function createBoot(G, opts = {}) {
         G.errors.push(text); console.error(text, err);
         window.__fatal = text;
         el.classList.add('fatal');
-        if (msgEl) msgEl.textContent = `Failed to start: ${name} — ${msg}`;
+        if (msgEl) msgEl.textContent = `Failed to start: ${name}: ${msg}`;
         throw err;
       }
       const text = `[boot] module "${name}" failed, using stub: ${msg}`;

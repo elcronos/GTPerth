@@ -1,7 +1,7 @@
 // Lightning: seeded strike events with a realistic multi-stroke flicker (2-4 return strokes in ~0.4 s, each a sharp
 // attack and fast exponential decay, with a dim afterglow), driving:
-//  - shared uniform `uFlash` (0..~1.5) — sky shaders add a bright cloud-lit term with it (lighting/sky.js, rain.js)
-//  - scene.environmentIntensity (ambient/IBL boost) — restored exactly when the flash ends
+//  - shared uniform `uFlash` (0..~1.5) - sky shaders add a bright cloud-lit term with it (lighting/sky.js, rain.js)
+//  - scene.environmentIntensity (ambient/IBL boost) - restored exactly when the flash ends
 //  - an optional flash DirectionalLight (cold white, from high above the strike azimuth, no shadows)
 //  - G.emit('lightning', { dist, azim }) at strike time, and G.emit('thunder', { dist }) after dist/343 s (audio)
 //

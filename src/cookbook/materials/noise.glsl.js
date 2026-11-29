@@ -12,7 +12,7 @@
 //   - Ranges: hash* [0,1); vnoise [0,1]; gnoise ~[-1,1]; fbm/ridged [0,1] (mostly 0.2-0.8 for fbm);
 //     voronoi returns vec4(F1, F2, distance-to-edge, cell hash in [0,1)), distances in cell units.
 //   - 3D runtime noise (vnoise3/fbm3) is non-periodic and cheap; use it in world-space material patches.
-//   - Hash: pcg3d (Jarzynski & Olano 2020, "Hash Functions for GPU Rendering") — integer, no sin() banding.
+//   - Hash: pcg3d (Jarzynski & Olano 2020, "Hash Functions for GPU Rendering") - integer, no sin() banding.
 export const NOISE_GLSL = /*glsl*/`
 #ifndef NZ_LIB
 #define NZ_LIB

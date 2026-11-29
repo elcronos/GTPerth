@@ -43,7 +43,7 @@ export const smax = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / 
 //  warp:   {amp, freq}   2D domain warp of the ground and the primitives
 //  prims:  [{type:'capsule'|'sphere'|'box'|'torus', a,b,r | c,r | c,h | c,R,r,axis, op:'add'|'sub', k}]
 //  rough:  {amp, freq}   3D fbm displacement, only evaluated within `band` m of the surface
-//  strata: {amp, freq}   horizontal ledges abs(fract(y·f)-.5) — reads as sedimentary rock
+//  strata: {amp, freq}   horizontal ledges abs(fract(y·f)-.5) - reads as sedimentary rock
 export function sdfDensity({ seed = 7, ground = { y: 0, amp: 4, freq: 0.03 }, warp = { amp: 6, freq: 0.03 }, prims = [], rough = { amp: 1.2, freq: 0.22 }, strata = { amp: 0.35, freq: 0.9 }, band = 4 } = {}) {
   const colCache = new Map();
   const col = (x, z) => { // [warped x, warped z, ground height] per column, memoised
@@ -178,7 +178,7 @@ export function erodedHeight({ seed = 1, amp = 16, freq = 0.006, octaves = 7, ri
     }
     let h = sum / norm;
     if (ridge > 0) h = mix(h, (ridged2(x * ridgeFreq, z * ridgeFreq, 5, seed + 50) - 0.35) * 2, ridge);
-    h = base + amp * h + detail * (fbm2(x * 0.35, z * 0.35, 3, seed + 90) - 0.5); // ground-scale bumps (cm–dm)
+    h = base + amp * h + detail * (fbm2(x * 0.35, z * 0.35, 3, seed + 90) - 0.5); // ground-scale bumps (cm-dm)
     if (bowl) { const r = Math.hypot(x, z); h += bowl.h * sstep(bowl.r0, bowl.r1, r); }
     for (const f of flats) {
       const d = Math.hypot(x - f.x, z - f.z), t = sstep(f.r, f.r + (f.edge ?? 12), d);
@@ -190,7 +190,7 @@ export function erodedHeight({ seed = 1, amp = 16, freq = 0.006, octaves = 7, ri
 
 // Heightfield terrain centred at (cx, cz): size (m), res = vertex spacing (m), fn(x,z) → y.
 // cells: chunks per side (frustum culling granularity). Returns { group, meshes, heightAt, normalAt, grid }.
-// Vertex colour = cavity (Laplacian) darkening, 0.55..1 — gullies get darker, crests stay bright.
+// Vertex colour = cavity (Laplacian) darkening, 0.55..1 - gullies get darker, crests stay bright.
 export function terrain({ size = 200, res = 1, fn = erodedHeight(), cells = 4, cx = 0, cz = 0, material = null, cavity = 0.9 } = {}) {
   const n = Math.round(size / res), step = size / n, x0 = cx - size / 2, z0 = cz - size / 2, W = n + 1;
   const H = new Float32Array(W * W);
@@ -212,7 +212,7 @@ export function terrain({ size = 200, res = 1, fn = erodedHeight(), cells = 4, c
     }
     for (let j = 0; j < j1 - j0; j++) for (let i = 0; i < i1 - i0; i++) {
       const a = i + j * w, b = a + 1, d = a + w, e = d + 1;
-      ix.push(a, d, b, b, d, e); // diagonal b–d; heightAt() uses the same split
+      ix.push(a, d, b, b, d, e); // diagonal b-d; heightAt() uses the same split
     }
     const g = new BufferGeometry();
     g.setAttribute('position', new Float32BufferAttribute(p, 3)); g.setAttribute('normal', new Float32BufferAttribute(nn, 3));

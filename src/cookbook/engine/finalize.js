@@ -12,7 +12,7 @@
 //    userData.noAtmos.
 //  - weathering (materials/weathering.js patchWeathering): MeshStandard/MeshPhysical only, opaque, without an
 //    existing 'wth' patch (makeMaterial already adds it). Skipped: surfaces with their own wetness model (patch keys
-//    starting with 'ground' or 'sea' — ground/ground.js, water/sea.js), transparent/additive materials (glass, decals,
+//    starting with 'ground' or 'sea' - ground/ground.js, water/sea.js), transparent/additive materials (glass, decals,
 //    halos), userData.noWeather. Preset from userData.weather ('prop' | 'ground' | 'sheltered' | opts object), else
 //    'ground' for meshes named /ground|floor|road|terrain/i, else 'prop'.
 // Needs installAtmos(G) (shared fog uniforms) and initMaterials(G)/initWeathering(G) (shared weather uniforms) first.

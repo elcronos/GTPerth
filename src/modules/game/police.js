@@ -7,7 +7,37 @@ import { Character } from './character.js';
 import { POLICE } from './avatars.js';
 import { isLand, heightAt, ROADS } from '../../map.js';
 import { groundAt } from './player.js';
-import { Group, Mesh, BoxGeometry, MeshStandardMaterial, Vector3 } from 'three';
+import { Group, Mesh, BoxGeometry, MeshStandardMaterial, Vector3, ConeGeometry, MeshBasicMaterial, AdditiveBlending, SpotLight, Object3D } from 'three';
+import { Kit, lathe } from '../../cookbook/geo/kit.js';
+import { sharedUniform } from '../../cookbook/engine/patch.js';
+const uNightP = sharedUniform('uNight', 'float', 0);
+
+// WA Police Air Wing "POLAIR" helicopter (white airframe, blue stripe): main and tail rotors spin, a searchlight cone
+// and a spotlight at night
+function buildHeli() {
+  const k = new Kit();
+  k.add(lathe([[0, -1.05], [0.75, -0.95], [1.05, -0.4], [1.08, 0.3], [0.9, 0.8], [0.5, 1.05], [0, 1.1]], { seg: 20 }).scale(1, 1, 2.1), 'white', { at: [0, 1.7, 0.2] });   // cabin pod (nose +z)
+  k.add(lathe([[0, -0.9], [0.62, -0.7], [0.82, 0], [0.7, 0.5], [0, 0.6]], { seg: 16 }).scale(1.12, 0.92, 1.3), 'glass', { at: [0, 1.85, 1.55] });   // bubble windscreen
+  k.box(2.08, 0.22, 3.2, 'blue', { at: [0, 1.25, 0.3], r: 0.06 });
+  k.box(0.5, 0.42, 5.2, 'white', { at: [0, 2.05, -4.3], r: 0.12 });                                            // tail boom
+  k.box(0.52, 0.12, 4.6, 'blue', { at: [0, 1.92, -4.0], r: 0.03 });
+  k.box(0.12, 1.4, 0.9, 'white', { at: [0, 2.7, -6.7], r: 0.05, rot: [0.35, 0, 0] });                          // fin
+  k.box(1.6, 0.08, 0.5, 'white', { at: [0, 2.05, -5.9], r: 0.03 });                                             // stabiliser
+  k.box(0.9, 0.5, 1.4, 'white', { at: [0, 2.95, -0.2], r: 0.15 });                                              // engine cowl
+  for (const s of [-1, 1]) { k.box(0.08, 0.08, 3.4, 'dark', { at: [s * 1.05, 0.05, 0.2], r: 0.03 }); for (const zz of [-0.7, 1.0]) k.box(0.07, 0.75, 0.07, 'dark', { at: [s * 0.95, 0.42, zz], rot: [0, 0, s * 0.25] }); }   // skids
+  k.cyl(0.18, 0.28, 'dark', { at: [0, 0.6, 1.6], seg: 12 });                                                    // searchlight / FLIR turret
+  const body = k.build({ white: new MeshStandardMaterial({ color: 0xf2f2f0, roughness: 0.35, metalness: 0.1, vertexColors: true }), blue: new MeshStandardMaterial({ color: 0x1b3f9a, roughness: 0.4, vertexColors: true }),
+    glass: new MeshStandardMaterial({ color: 0x0c1418, roughness: 0.05, metalness: 0.8, vertexColors: true }), dark: new MeshStandardMaterial({ color: 0x1c1d20, roughness: 0.6, vertexColors: true }) });
+  const g = new Group(); g.add(body);
+  const bladeM = new MeshStandardMaterial({ color: 0x18191c, roughness: 0.6 });
+  const rotor = new Group(); rotor.position.set(0, 3.32, -0.2); for (let i = 0; i < 4; i++) { const b = new Mesh(new BoxGeometry(0.28, 0.04, 5.6), bladeM); b.position.z = 2.8; const a = new Group(); a.rotation.y = i * Math.PI / 2; a.add(b); rotor.add(a); } g.add(rotor);
+  const tail = new Group(); tail.position.set(0.3, 2.7, -6.75); for (let i = 0; i < 2; i++) { const b = new Mesh(new BoxGeometry(0.03, 1.3, 0.14), bladeM); b.rotation.x = i * Math.PI / 2; tail.add(b); } g.add(tail);
+  g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+  const cone = new Mesh(new ConeGeometry(7, 60, 24, 1, true), new MeshBasicMaterial({ color: 0xcfe0ff, transparent: true, opacity: 0, blending: AdditiveBlending, depthWrite: false, fog: false }));
+  cone.geometry.translate(0, -30, 0); cone.userData.noReflect = true;
+  const spot = new SpotLight(0xdde8ff, 0, 170, 0.17, 0.5, 1.2); const tgt = new Object3D(); g.add(spot, tgt); spot.position.set(0, 0.6, 1.6); spot.target = tgt;
+  return { root: g, rotor, tail, cone, spot, tgt };
+}
 
 // a service pistol (Glock-style: slide, frame, grip, trigger guard): drawn and aimed two-handed, holstered on the
 // right hip otherwise. Kept as a child of the officer's root and posed from the hand bones every frame.
@@ -21,10 +51,13 @@ function pistolMesh() {
   g.add(slide, frame, grip, guard); g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
   return g;
 }
-const _gv = new Vector3(), _gv2 = new Vector3(), _aimP = new Vector3();
+const _gv = new Vector3(), _gv2 = new Vector3(), _aimP = new Vector3(), _up = new Vector3(0, 1, 0);
 
-export function createPolice(G, { avatars, M, BM, col, sea, traffic, peds, fx, getPlayer, events }) {
-  const W = { stars: 0, heat: 0, searchT: 0, seen: true, cars: [], cops: [], boats: [], spawnT: 0, lastSeen: { x: 0, z: 0 }, flash: 0, locked: false };
+export function createPolice(G, { avatars, M, BM, col, sea, traffic, peds, fx, getPlayer, events, isCovered = () => false }) {
+  const W = { stars: 0, heat: 0, searchT: 0, seen: true, cars: [], cops: [], boats: [], spawnT: 0, lastSeen: { x: 0, z: 0 }, flash: 0, locked: false, heli: null, crimeT: 0 };
+  // escalation: being seen by the police while wanted builds heat, and every 40 s of it adds a star (up to 4);
+  // crimes against the police (ramming a cruiser, running an officer down) add stars up to 5. W.crime = rate-limited add.
+  W.crime = (n, why) => { if (W.crimeT > 0) return; W.crimeT = 6; W.add(n, why); };
   const roadPts = []; for (const r of ROADS) for (const p of r.pts) roadPts.push(p);
   W.add = (n, why) => {
     const before = W.stars;
@@ -65,6 +98,48 @@ export function createPolice(G, { avatars, M, BM, col, sea, traffic, peds, fx, g
     b.place(p[0], p[1], Math.atan2(pl.z - p[1], pl.x - p[0])); b.police = true; b.siren = true;
     W.boats.push(b);
   }
+  function updateHeli(dt, pl, px, pz) {
+    if (W.stars >= 3 && !W.heli) {
+      const H = buildHeli(), a = Math.random() * Math.PI * 2;
+      Object.assign(H, { x: px + Math.cos(a) * 340, z: pz + Math.sin(a) * 340, y: 95, vx: 0, vz: 0, ang: a, shootT: 3, leaving: false, lx: px, lz: pz, sweep: 0 });
+      G.scene.add(H.root, H.cone); W.heli = H; events.onHeli?.(true);
+    }
+    const H = W.heli; if (!H) return;
+    H.leaving = W.stars < 3;
+    H.ang += dt * 0.22;
+    // the crew only knows where they last saw the suspect: the look point chases the player while in sight, otherwise it
+    // sweeps a widening spiral around the last sighting (outrun it, or hide under cover, and the searchlight loses you)
+    if (W.heliSees) { H.lx += (px - H.lx) * Math.min(1, dt * 1.5); H.lz += (pz - H.lz) * Math.min(1, dt * 1.5); H.sweep = 0; }
+    else if (W.seen) { H.lx += (W.lastSeen.x - H.lx) * Math.min(1, dt * 0.9); H.lz += (W.lastSeen.z - H.lz) * Math.min(1, dt * 0.9); H.sweep = 0; }   // units on the ground call it in
+    else { H.sweep += dt; const r = Math.min(70, 8 + H.sweep * 2.2), a2 = H.sweep * 0.7, gx = W.lastSeen.x + Math.cos(a2) * r, gz = W.lastSeen.z + Math.sin(a2) * r;
+      H.lx += (gx - H.lx) * Math.min(1, dt * 0.8); H.lz += (gz - H.lz) * Math.min(1, dt * 0.8); }
+    const tx = H.leaving ? H.x + Math.cos(H.ang) * 400 : H.lx + Math.cos(H.ang) * 38, tz = H.leaving ? H.z + Math.sin(H.ang) * 400 : H.lz + Math.sin(H.ang) * 38, ty = H.leaving ? 110 : 48;
+    const dx = tx - H.x, dz = tz - H.z, dl = Math.hypot(dx, dz) || 1, vmax = H.leaving ? 30 : 24;
+    H.vx += ((dx / dl) * Math.min(vmax, dl * 0.6) - H.vx) * Math.min(1, dt * 0.9); H.vz += ((dz / dl) * Math.min(vmax, dl * 0.6) - H.vz) * Math.min(1, dt * 0.9);
+    H.x += H.vx * dt; H.z += H.vz * dt; H.y += (ty - H.y) * Math.min(1, dt * 0.5);
+    const face = Math.atan2(px - H.x, pz - H.z), fwd = H.vx * Math.sin(face) + H.vz * Math.cos(face), lat = H.vx * Math.cos(face) - H.vz * Math.sin(face);
+    H.root.position.set(H.x, H.y, H.z); H.root.rotation.set(Math.max(-0.3, Math.min(0.3, fwd * 0.012)), face, Math.max(-0.3, Math.min(0.3, -lat * 0.012)), 'YXZ');
+    H.rotor.rotation.y += dt * 38; H.tail.rotation.x += dt * 60;
+    // searchlight on the suspect (night only)
+    const night = uNightP.value, ty0 = pl.vehicle ? pl.vehicle.y : (pl.y || 0);
+    H.root.updateMatrixWorld(true); H.tgt.position.copy(H.root.worldToLocal(_gv.set(H.lx, ty0, H.lz)));
+    H.spot.intensity = H.leaving ? 0 : night * 300;
+    H.cone.material.opacity = H.leaving ? 0 : night * 0.1; H.cone.position.set(H.x, H.y + 0.6, H.z);
+    { const ddx = H.lx - H.x, ddz = H.lz - H.z, ddy = ty0 - (H.y + 0.6), L = Math.hypot(ddx, ddy, ddz) || 1; H.cone.scale.set(1, L / 60, 1); H.cone.quaternion.setFromUnitVectors(_up, _gv2.set(-ddx / L, -ddy / L, -ddz / L)); }
+    // marksman fire at 4+ stars
+    H.shootT -= dt; const d = Math.hypot(H.x - px, H.z - pz);
+    if (!H.leaving && W.stars >= 4 && d < 90 && W.heliSees && H.shootT <= 0) { H.shootT = 2.2 + Math.random() * 1.4; const m = { x: H.x, y: H.y - 0.5, z: H.z }, dd = Math.hypot(px - H.x, pz - H.z, ty0 - H.y) || 1;
+      fx.muzzle?.(m, { x: (px - H.x) / dd, y: (ty0 - H.y) / dd, z: (pz - H.z) / dd }, 'rifle', { light: true }); events.onShot?.(m, d); if (Math.random() < 0.25 + (W.stars - 4) * 0.1) events.onPlayerHit?.(pl.vehicle ? 4 : 9); }
+    if (H.leaving && d > 450) { G.scene.remove(H.root, H.cone); W.heli = null; events.onHeli?.(false); }
+  }
+  function roadblock(v) {
+    const sp = Math.hypot(v.vx, v.vz), ux = v.vx / sp, uz = v.vz / sp, ax = v.x + ux * 90, az = v.z + uz * 90;
+    let best = null, bd = 30; for (const p of roadPts) { const dd = Math.hypot(p[0] - ax, p[1] - az); if (dd < bd && isLand(p[0], p[1])) { bd = dd; best = p; } }
+    if (!best) return;
+    for (const s of [-1, 1]) { const c = new Car(G, 'police', 0xf4f4f2, M, col); c.place(best[0] + uz * s * 2.6, best[1] - ux * s * 2.6, Math.atan2(uz, ux) + Math.PI / 2 + s * 0.35);
+      c.police = true; c.siren = true; c.block = true; c.unit = { state: 'block', exitT: 0, cops: [] }; W.cars.push(c); traffic.cars.push(c); }
+    events.onRoadblock?.();
+  }
   W.update = (dt) => {
     const pl = getPlayer();
     const px = pl.vehicle ? pl.vehicle.x : pl.x, pz = pl.vehicle ? pl.vehicle.z : pl.z;
@@ -75,6 +150,13 @@ export function createPolice(G, { avatars, M, BM, col, sea, traffic, peds, fx, g
       const d = Math.hypot(u.x - px, u.z - pz);
       if (d < 60 + W.stars * 15 && col.segment(u.x, u.z, px, pz, 1e9, 3) >= 1) { seen = true; break; }
     }
+    // the helicopter spots the suspect near where it is looking (its searchlight footprint), unless they are under cover:
+    // a shop awning, the BP canopy, a jetty or bridge deck, the Connect South canopies
+    const H = W.heli;
+    W.heliSees = !!H && !H.leaving && Math.hypot(H.lx - px, H.lz - pz) < 34 + (W.heliSees ? 22 : 0) && Math.hypot(H.x - px, H.z - pz) < 150 && !(!pl.vehicle && isCovered(px, pz));
+    if (W.heliSees) seen = true;
+    W.crimeT = Math.max(0, W.crimeT - dt);
+    if (W.stars >= 2 && W.stars < 4 && seen) { W.heat += dt; if (W.heat > 40) { W.heat = 0; W.add(1, 'heat'); } } else W.heat = Math.max(0, W.heat - dt * 0.5);
     if (W.stars > 0) {
       if (seen || W.locked) { W.searchT = 0; W.lastSeen.x = px; W.lastSeen.z = pz; }
       else { W.searchT += dt; if (W.searchT > 12 + W.stars * 6) { W.clear(); events.onEvaded?.(); } }
@@ -83,13 +165,17 @@ export function createPolice(G, { avatars, M, BM, col, sea, traffic, peds, fx, g
     W.flash = W.stars > 0 && !W.seen ? 1 : 0;
     // spawn response
     W.spawnT -= dt;
-    const wantCars = onWater ? 0 : Math.min(4, W.stars + (W.stars >= 3 ? 1 : 0));
+    const wantCars = onWater ? 0 : [0, 1, 2, 3, 5, 6][W.stars];
     const wantBoats = onWater ? Math.min(3, Math.ceil(W.stars / 2) + (W.stars >= 2 ? 1 : 0)) : 0;
     if (W.stars > 0 && W.spawnT <= 0) {
       if (W.cars.filter((c) => !c.wrecked).length < wantCars) spawnCar({ x: px, z: pz });
       if (W.boats.length < wantBoats) spawnBoat({ x: px, z: pz });
-      W.spawnT = 3.5;
+      W.spawnT = W.stars >= 4 ? 2.2 : 3.5;
     }
+    updateHeli(dt, pl, px, pz);
+    // 4+ stars: roadblocks across the road ahead of a fleeing driver (two cruisers angled across it, officers out)
+    W.blockT = (W.blockT ?? 12) - dt;
+    if (W.stars >= 4 && pl.vehicle && pl.vehicle.K && W.blockT <= 0 && Math.hypot(pl.vehicle.vx, pl.vehicle.vz) > 8) { W.blockT = 22; roadblock(pl.vehicle); }
     // ---- cars: pursue (pure pursuit on the target, ignore lanes), ram, stop near a pedestrian player
     for (let i = W.cars.length - 1; i >= 0; i--) {
       const c = W.cars[i];
@@ -123,8 +209,20 @@ export function createPolice(G, { avatars, M, BM, col, sea, traffic, peds, fx, g
         c.brake = 0; c.hand = Math.abs(dh) > 1.0 && v > 12 ? 1 : 0;
       }
       if ((c.waterT = (c.waterT || 0) - dt) > 0) { c.throttle = Math.min(c.throttle, c.speed > 4 ? 0 : 0.4); c.brake = c.speed > 4 ? 1 : 0; }
+      if (c.block) { c.throttle = 0; c.brake = 1; c.steer = 0; c.hand = 0; if (d < 32 && c.unit.cops.length === 0) for (const s of [1, -1]) { const ox = c.x - Math.sin(c.h) * 1.4 * s, oz = c.z + Math.cos(c.h) * 1.4 * s; const cp = spawnCop(ox, oz, c); cp.doorT = 0.3; c.unit.cops.push(cp); } }
+      else if (W.stars >= 4 && Math.abs(dh) < 1.2 && pl.vehicle) { c.throttle = 1; c.brake = 0; }   // 4+: no holding back, ram
       c.update(dt);
       if (Math.abs(c.speed) > 2.5) peds.hitByVehicle(c);
+      // 3+ stars: the passenger leans out and fires at a suspect within ~28 m
+      c.shootT = (c.shootT ?? 1.5) - dt;
+      if (W.stars >= 3 && !c.block && d < 28 && d > 4 && c.shootT <= 0 && col.segment(c.x, c.z, px, pz, 1e9, 2) >= 1) {
+        c.shootT = Math.max(0.7, 1.6 - W.stars * 0.15) + Math.random() * 0.6;
+        const m = { x: c.x - Math.sin(c.h) * 1.0, y: c.y + 1.3, z: c.z + Math.cos(c.h) * 1.0 }, dl = Math.hypot(px - m.x, pz - m.z) || 1;
+        fx.muzzle?.(m, { x: (px - m.x) / dl, y: 0, z: (pz - m.z) / dl }, 'pistol', { light: true }); events.onShot?.(m, d);
+        if (Math.random() < 0.18 + W.stars * 0.03) events.onPlayerHit?.(pl.vehicle ? 2.5 : 6);
+      }
+      // the player ramming a cruiser is assault on police
+      if (pl.vehicle && pl.vehicle.K && pl.vehicle !== c) { const dv = Math.hypot(pl.vehicle.x - c.x, pl.vehicle.z - c.z), rv = Math.hypot(pl.vehicle.vx - c.vx, pl.vehicle.vz - c.vz); if (dv < 3.4 && rv > 7) W.crime(1, 'rammed police'); }
     }
     // ---- officers on foot: chase at a sprint; inside 30 m with a clear line at 2+ stars they stop, draw, square up
     // two-handed and fire aimed shots (the draw is the player's warning), side-stepping between shots; close in on a
@@ -136,6 +234,7 @@ export function createPolice(G, { avatars, M, BM, col, sea, traffic, peds, fx, g
         if (d > 120) { G.scene.remove(ch.root); W.cops.splice(i, 1); continue; }
       }
       if (ch.state !== 'ok') { ch.update(dt, groundAt(pos.x, pos.z, pos.y).y); cop.gun.visible = false; continue; }
+      if (pl.vehicle && pl.vehicle.K && d < 2.0 && Math.abs(pl.vehicle.speed) > 5) { ch.knockDown(pl.vehicle.vx * 0.7, pl.vehicle.vz * 0.7, Math.abs(pl.vehicle.speed) > 14 ? 1 : 0.6); cop.gun.visible = false; W.crime(1, 'officer down'); continue; }
       cop.gun.visible = true;
       let target = 0, side = 0;
       ch.reachAt = null; ch.aimTarget = 0; ch.aimAt = null;
@@ -217,7 +316,8 @@ export function createPolice(G, { avatars, M, BM, col, sea, traffic, peds, fx, g
     for (const c of W.cars) { c.dispose(); const ti = traffic.cars.indexOf(c); if (ti >= 0) traffic.cars.splice(ti, 1); }
     for (const c of W.cops) G.scene.remove(c.ch.root);
     for (const b of W.boats) { G.scene.remove(b.root); G.scene.remove(b.wake.mesh); }
-    W.cars.length = 0; W.cops.length = 0; W.boats.length = 0; W.stars = 0; W.searchT = 0;
+    if (W.heli) { G.scene.remove(W.heli.root, W.heli.cone); W.heli = null; events.onHeli?.(false); }
+    W.cars.length = 0; W.cops.length = 0; W.boats.length = 0; W.stars = 0; W.searchT = 0; W.heat = 0;
   };
   return W;
 }

@@ -1,4 +1,4 @@
-// GRAND THEFT PERTH — entry. Staged boot (engine/boot.js) in the mandatory order (references/pipeline-order.md §2):
+// GRAND THEFT PERTH - entry. Staged boot (engine/boot.js) in the mandatory order (references/pipeline-order.md §2):
 // core → quality → pcss → atmos → sky → env → materials → world (land, roads, skyline, landmarks, water, far field,
 // props) → finalize → shadows (camera-following sun shadow) → avatars → player → vehicles → traffic → peds → police →
 // mission → fx → post → audio → input → hud → warm-up → ready.
@@ -50,13 +50,15 @@ async function main() {
 
   // camera-following sun shadow (the map is 2.5 km; the shadow box tracks the action)
   const shadows = await stage('shadows', () => {
-    const box = new Box3(); const c = new Vector3(); let last = new Vector3(1e9, 0, 0);
+    const box = new Box3(); const c = new Vector3(); let last = new Vector3(1e9, 0, 0); const lastDir = new Vector3();
     const S = createShadowScheduler(G, { mode: 'dynamic', every: 2 });
     const fit = (force) => {
       const f = G.focus || G.camera.position;
       c.set(f.x, 0, f.z);
-      if (!force && c.distanceTo(last) < 12) return;
-      last.copy(c);
+      // refit when the focus moves, or when the key light has turned a little (day cycle, sun → moon hand-over):
+      // otherwise the light keeps a stale direction and then jumps all at once
+      if (!force && c.distanceTo(last) < 12 && G.sun.dir.dot(lastDir) > 0.99996) return;
+      last.copy(c); lastDir.copy(G.sun.dir);
       const r = G.shadowRadius || 120;
       box.min.set(c.x - r, -2, c.z - r); box.max.set(c.x + r, 60, c.z + r);
       fitSunShadow(G, box, G.quality.settings.shadow, { margin: 4, maxShadowLen: G.quality.tier === 'low' ? 70 : 120 });

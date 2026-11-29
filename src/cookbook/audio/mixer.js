@@ -1,4 +1,4 @@
-// Live WebAudio graph — kept deliberately small (the sounds are pre-rendered by synth.js):
+// Live WebAudio graph - kept deliberately small (the sounds are pre-rendered by synth.js):
 //   voice: BufferSource -> Gain -> [air-absorption lowpass -> HRTF Panner] -> bus  (+ send -> reverb)
 //   buses sfx / music / ambience / ui -> duck gain -> master -> limiter (DynamicsCompressor) -> trim -> destination
 //   reverb: two ConvolverNodes (crossfade when the environment changes) -> return -> master

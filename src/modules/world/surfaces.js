@@ -86,7 +86,7 @@ void surf(vec2 uv, inout Surf s) {
   s.rough = 0.85; s.ao = 1.0 - pit * 0.5; s.mask = 1.0;
 }`;
 
-// River sand (South Perth foreshore beaches) — wet near the water handled in the shader.
+// River sand (South Perth foreshore beaches) - wet near the water handled in the shader.
 const riverSand = /*glsl*/`
 void surf(vec2 uv, inout Surf s) {
   float mid = nfbm(uv, 2.0, 5, 2.0), fine = nfbm(uv, 50.0, 3, 3.0);
@@ -96,7 +96,7 @@ void surf(vec2 uv, inout Surf s) {
   s.albedo = col; s.height = 0.5 + 0.2 * mid + 0.1 * fine + peb * 0.3; s.rough = 0.9; s.ao = 1.0; s.mask = 1.0;
 }`;
 
-// Painted steel / aluminium panels (cladding, ferry superstructure) — clean factory finish with faint streaks.
+// Painted steel / aluminium panels (cladding, ferry superstructure) - clean factory finish with faint streaks.
 const cleanPaint = /*glsl*/`
 void surf(vec2 uv, inout Surf s) {
   float mid = nfbm(uv, 2.0, 4, 2.0), fine = nfbm(uv, 60.0, 2, 3.0);

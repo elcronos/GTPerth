@@ -38,6 +38,25 @@ export function createAudio(G) {
     const target = on ? Math.max(0.0, 0.16 * Math.min(1, 40 / Math.max(10, dist))) : 0;
     A.siren.g.gain.setTargetAtTime(target, mixer.ctx.currentTime, 0.2);
   };
+  // helicopter rotor: filtered noise chopped at the blade-pass rate (~5.5 Hz) over a low throb; gain by distance
+  function makeRotor() {
+    const ctx = mixer.ctx, n = ctx.createBufferSource(), buf = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    n.buffer = buf; n.loop = true;
+    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 420;
+    const am = ctx.createGain(); am.gain.value = 0.55; const lfo = ctx.createOscillator(); lfo.frequency.value = 5.6; const lg = ctx.createGain(); lg.gain.value = 0.45; lfo.connect(lg); lg.connect(am.gain);
+    const thr = ctx.createOscillator(); thr.type = 'triangle'; thr.frequency.value = 22; const tg = ctx.createGain(); tg.gain.value = 0.35; thr.connect(tg);
+    const g = ctx.createGain(); g.gain.value = 0;
+    n.connect(lp); lp.connect(am); am.connect(g); tg.connect(g); g.connect(mixer.bus('sfx'));
+    n.start(); lfo.start(); thr.start();
+    return { g };
+  }
+  A.setRotor = (dist) => {   // dist < 0: off
+    if (!A.ready) return;
+    if (!A.rotor) { if (dist < 0) return; A.rotor = makeRotor(); }
+    const target = dist < 0 ? 0 : 0.5 * Math.min(1, 60 / Math.max(25, dist));
+    A.rotor.g.gain.setTargetAtTime(target, mixer.ctx.currentTime, 0.4);
+  };
   A.horn = () => {
     if (!A.ready) return;
     const ctx = mixer.ctx, t = ctx.currentTime, g = ctx.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.16, t + 0.02); g.gain.setValueAtTime(0.16, t + 0.35); g.gain.linearRampToValueAtTime(0, t + 0.45);

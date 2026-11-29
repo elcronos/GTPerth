@@ -1,4 +1,4 @@
-// Canvas-2D signage, stencils, labels, hazard stripes and numbers — with wear — packed into an atlas and
+// Canvas-2D signage, stencils, labels, hazard stripes and numbers - with wear - packed into an atlas and
 // shown on decal planes. Believable text + wear is the cheapest realism cue there is.
 //
 //   import { DecalAtlas, signCanvas, stencilCanvas, hazardCanvas, labelCanvas, decalMesh } from './decals/canvas-text.js';

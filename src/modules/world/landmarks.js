@@ -265,7 +265,7 @@ function firstContact(k) {
 }
 
 function kiosk(k) {
-  // Florence Hummerston Kiosk (1928, rebuilt on the island): Federation Arts & Crafts — red face brick with
+  // Florence Hummerston Kiosk (1928, rebuilt on the island): Federation Arts & Crafts - red face brick with
   // arched multi-pane timber windows, a roughcast frieze, red Marseille-tile hipped roofs with flanking wings,
   // and a central octagonal clerestory lantern with its own tiled cap. Photo-matched (Commons, Feb 2016).
   const x = ISLAND.x + 4, z = ISLAND.z - 10, y = PROMENADE_Y;
@@ -378,7 +378,7 @@ function eqJetty(k, lamps, cols) {
 }
 
 function barrackJetty(k) {
-  // the five Barrack Street jetties (No. 1–5) as mapped: base at Barrack Square, raked ~20° with the city grid
+  // the five Barrack Street jetties (No. 1-5) as mapped: base at Barrack Square, raked ~20° with the city grid
   const P = [[[121.8, 53.2], [101.6, 109.8]], [[162.3, 59.3], [140.1, 126.9]], [[197.8, 81.5], [176.5, 138.0]], [[239.3, 85.5], [217.1, 144.1]], [[273.8, 85.5], [259.6, 140.1]]];
   P.forEach(([a, b]) => {
     const len = Math.hypot(b[0] - a[0], b[1] - a[1]) + 3, ry = Math.atan2(b[0] - a[0], b[1] - a[1]);
@@ -460,7 +460,9 @@ function mendsJetty(k, lamps, cols) {
   const TONES = [0xffffff, 0xe6ddd2, 0xf4ece2, 0xd6cabb, 0xeee4d6];
   deck(-3, 24, -4.0, -1.3, 0xe6ddd2); subs(-3, 24, -4.0, -1.3);                       // pinch walkway past Mister Walker
   deck(18.5, 35.4, -1.3, 11.3, 0xf4ece2); subs(18.5, 35.4, -1.3, 11.3);                   // terrace off the building's river end
-  for (let s = 18, i = 0; s < 70; s += 7.4, i++) deck(s, Math.min(70, s + 7.4), -2.7, 2.3, TONES[i % TONES.length]);
+  // sections never overlap: two coplanar decks in different tones z-fight into jagged flickering patches (player report)
+  deck(24, 35.4, -2.7, -1.3, TONES[1]);                                                  // trunk strip beside the terrace
+  for (let s = 35.4, i = 0; s < 69.9; s += 6.92, i++) deck(s, Math.min(70, s + 6.92), -2.7, 2.3, TONES[i % TONES.length]);
   subs(35.4, 70, -2.7, 2.3);
   deck(70, 82, -5, 5, 0xe0d6c8); subs(70, 82, -5, 5, 3.0);                             // jetty head (ferry stop)
   // the shore platform under Mister Walker and its terrace stands on the river: timber skirt + pile line, not a quay wall
@@ -767,12 +769,12 @@ function numbatCanopy(k, cols, lamps) {
 }
 
 // Mikaela Castledine's meerkats: crocheted black yarn over a frame, standing up on watch
-function meerkat(k, x, z, yaw, s, look) {
-  k.push(x, heightAt(x, z), z, yaw, 0, 0, s);
-  k.add(lathe([[0, 0], [0.09, 0.0], [0.15, 0.07], [0.17, 0.26], [0.155, 0.48], [0.12, 0.64], [0.085, 0.74], [0.07, 0.8], [0, 0.82]], { seg: 11 }), 'meerkat');
+export function meerkat(k, x, z, yaw, s, look, y = heightAt(x, z)) {
+  k.push(x, y, z, yaw, 0, 0, s);
+  k.add(lathe([[0, 0], [0.08, 0.0], [0.13, 0.06], [0.145, 0.24], [0.13, 0.46], [0.1, 0.62], [0.065, 0.73], [0.055, 0.8], [0, 0.82]], { seg: 11 }), 'meerkat');   // slim pear: a meerkat on sentry, not a sack
   k.push(0, 0.86, 0.01, look, 0.12);
-  k.add(lathe([[0, -0.085], [0.06, -0.07], [0.088, -0.01], [0.075, 0.05], [0.04, 0.085], [0, 0.09]], { seg: 10 }), 'meerkat');
-  k.add(lathe([[0.055, 0], [0.035, 0.06], [0.012, 0.13], [0, 0.135]], { seg: 8 }), 'meerkat', { at: [0, -0.02, 0.05], rot: [Math.PI / 2, 0, 0] });
+  k.add(lathe([[0, -0.095], [0.07, -0.08], [0.1, -0.01], [0.085, 0.055], [0.045, 0.095], [0, 0.1]], { seg: 10 }), 'meerkat');
+  k.add(lathe([[0.06, 0], [0.04, 0.07], [0.014, 0.16], [0, 0.17]], { seg: 8 }), 'meerkat', { at: [0, -0.02, 0.05], rot: [Math.PI / 2, 0, 0] });   // the pointed snout
   for (const sx of [-1, 1]) k.box(0.05, 0.04, 0.025, 'meerkat', { at: [sx * 0.075, 0.04, -0.02], r: 0.008 });
   for (const sx of [-1, 1]) k.cyl(0.016, 0.01, 'granite', { at: [sx * 0.045, 0.02, 0.07], rot: [Math.PI / 2, 0, 0], seg: 6, color: 0x707070 });   // glinting eyes
   k.pop();
@@ -781,11 +783,37 @@ function meerkat(k, x, z, yaw, s, look) {
   k.pop();
 }
 
+// Russell Sheridan's "Promenading Emus" (2019): a family of three walking east of the animal canopies (OSM node). Dark
+// weathered metal: a feathered body (a drooping egg), the long S-neck, a small head and beak, and two jointed legs mid-stride
+function emu(k, x, z, yaw, s, stride) {
+  k.push(x, heightAt(x, z), z, yaw, 0, 0, s);
+  k.add(lathe([[0, -0.5], [0.16, -0.46], [0.27, -0.3], [0.31, -0.05], [0.28, 0.2], [0.2, 0.38], [0.08, 0.48], [0, 0.5]], { seg: 12 }), 'emuMetal', { at: [0, 1.12, -0.05], rot: [Math.PI / 2 + 0.25, 0, 0] });
+  k.tube([[0, 1.3, 0.38], [0, 1.55, 0.45], [0, 1.78, 0.42], [0, 1.95, 0.5]], 0.055, 'emuMetal', { radial: 8, curve: true, samples: 10 });
+  k.add(lathe([[0, -0.08], [0.06, -0.05], [0.065, 0.02], [0.04, 0.07], [0, 0.08]], { seg: 9 }), 'emuMetal', { at: [0, 1.99, 0.53], rot: [Math.PI / 2, 0, 0] });
+  k.bar([0, 1.99, 0.58], [0, 1.97, 0.7], 0.03, 0.025, 'emuMetal', { r: 0.008 });
+  for (const sd of [-1, 1]) { const a = stride * sd;   // thigh, shank, three toes
+    const hip = [sd * 0.1, 0.95, 0.0], knee = [sd * 0.11, 0.55, 0.12 + a * 0.18], foot = [sd * 0.11, 0.04, -0.02 + a * 0.32];
+    k.bar(hip, knee, 0.075, 0.075, 'emuMetal', { r: 0.02 }); k.bar(knee, foot, 0.045, 0.045, 'emuMetal', { r: 0.012 });
+    for (const t of [-0.35, 0, 0.35]) k.bar(foot, [foot[0] + Math.sin(t) * 0.16, 0.02, foot[2] + Math.cos(t) * 0.16], 0.03, 0.02, 'emuMetal', { r: 0.006 }); }
+  k.pop();
+}
+
 function connectSouth(k, cols, lamps) {
   const L = frilledLizard(k, cols, lamps); numbatCanopy(k, cols, lamps);
-  // the mob of five on the boardwalk beside the lizard, all on watch toward the river
-  const MOB = [[-5.6, -1.6, 1.42, 0.2], [-6.3, -0.6, 1.2, -0.3], [-5.0, -0.4, 1.0, 0.5], [-6.6, -2.3, 0.85, 0.1], [-5.9, -3.1, 0.78, -0.6]];
-  for (const [lx, lz, s, look] of MOB) { const [wx, wz] = toWorld(L.x, L.z, L.yaw, lx, lz); meerkat(k, wx, wz, L.yaw + look * 0.4, s, look); cols.push({ circle: [wx, wz, 0.18 * s] }); }
+  // "Mends Street Mob" (Castledine 2019, ten meerkats; WA Public Art Advocates inventory): five near the river wall at the
+  // jetty foot, two on top of the seating west of the numbat canopy, three on the long bench outside Southshore (mends.js).
+  // The river wall here runs NW-SE (isLand edge from (-236, 1316) to (-218, 1328)); the mob stands 1-2 m in from it,
+  // on watch out over the water toward the jetty
+  const along = [0.83, 0.55], inland = [-0.55, 0.83], C = [-225.6, 1326.6], face = Math.atan2(0.55, -0.83);
+  const MOB = [[-2.3, 0.4, 1.42, 0.2], [-1.0, 1.1, 1.2, -0.3], [0.2, 0.3, 1.0, 0.5], [1.4, 1.2, 0.85, 0.1], [2.5, 0.5, 0.78, -0.6]];
+  for (const [a, b, s, look] of MOB) { const wx = C[0] + along[0] * a + inland[0] * b, wz = C[1] + along[1] * a + inland[1] * b;
+    meerkat(k, wx, wz, face + look * 0.4, s, look); cols.push({ circle: [wx, wz, 0.18 * s] }); }
+  { const yaw = Math.atan2(0.88, 0.47);   // the family walks east along the promenade, parent leading
+    for (const [dx, dz, sc, st] of [[0, 0, 1.0, 0.8], [-1.6, -0.9, 0.78, -0.6], [-2.6, 0.5, 0.66, 0.4]]) { const x = -220.6 + dx, z = 1364.3 + dz; emu(k, x, z, yaw, sc, st); cols.push({ circle: [x, z, 0.35 * sc] }); } }
+  // the pair on a low concrete seat block west of the numbat
+  { const [nx, nz] = PLACES.numbat, sx = nx - 7.4, sz = nz + 1.2, sy = heightAt(sx, sz), yaw = Math.atan2(-0.354, 0.935);
+    k.push(sx, sy, sz, yaw); k.box(0.62, 0.46, 3.2, 'concrete', { at: [0, 0.23, 0], r: 0.04 }); k.pop(); cols.push({ poly: [[sx - 0.6, sz - 1.6], [sx + 0.6, sz - 1.6], [sx + 0.6, sz + 1.6], [sx - 0.6, sz + 1.6]] });
+    meerkat(k, sx + 0.05, sz - 0.6, yaw + 1.2, 0.95, 0.3, sy + 0.46); meerkat(k, sx - 0.05, sz + 0.5, yaw + 1.9, 0.8, -0.4, sy + 0.46); }
 }
 
 function narrows(k) {
@@ -870,6 +898,17 @@ export function create(G, { mats }) {
   const lantern = new MeshStandardMaterial({ color: 0x2a2620, emissive: new Color(1.0, 0.82, 0.55), emissiveIntensity: 0.4, roughness: 0.3 });
   const winWarm = new MeshStandardMaterial({ color: 0x0e1012, emissive: new Color(1.0, 0.72, 0.42), emissiveIntensity: 0, roughness: 0.08, metalness: 0.6 });
   (G.nightMats ||= []).push({ mat: lantern, day: 0.2, night: 9 }, { mat: winWarm, day: 0, night: 0.9 });
+  // lit dining room behind the glass, not a flat glowing panel: brighter under the ceiling with a row of warm pendants,
+  // diners and furniture as darker shapes along the bottom, a dim back wall between (world-space, no UVs needed)
+  patch(winWarm, 'win-interior', (sh) => { ensureWorldVaryings(sh); sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+  { vec3 wp = vWthPos; float u = (wp.x + wp.z) * 0.7071;
+    float rel = fract((wp.y - 2.84) / 3.2);
+    float base = 0.28 + 0.55 * smoothstep(0.35, 0.95, rel);
+    float pend = exp(-pow((fract(u / 1.7) - 0.5) * 1.7 / 0.16, 2.0) - pow((rel - 0.78) / 0.05, 2.0)) * 2.4;
+    float cell = floor(u / 0.55), h = fract(sin(cell * 12.9898) * 43758.5);
+    float sil = step(rel, 0.18 + 0.2 * h) * step(0.35, h);   // heads and chair backs against the light
+    float mull = 1.0 - 0.7 * (1.0 - smoothstep(0.02, 0.05, abs(fract(u / 1.12) - 0.5) * 1.12));
+    totalEmissiveRadiance *= (base + pend) * (1.0 - 0.75 * sil) * mull; }`); });
   // Spanda: gloss white carbon fibre; at night the uplights wash the inner faces (light radiating from the centre)
   const spandaWhite = new MeshStandardMaterial({ color: 0xf7f7f3, roughness: 0.14, metalness: 0.0, vertexColors: true });
   { const [sx, sz] = PLACES.spanda, sy = heightAt(sx, sz);
@@ -903,7 +942,13 @@ export function create(G, { mats }) {
   const csPaint = glow(new MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.42, metalness: 0.05, side: DoubleSide }));
   const csPerf = glow(new MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.45, metalness: 0.05, side: DoubleSide, alphaMap: holes, alphaTest: 0.5 }));
   const meerkat = new MeshStandardMaterial({ color: 0x2a2724, vertexColors: true, roughness: 0.98, metalness: 0 });
-  const mends = km.build({ ...mats, lantern, winWarm, csPaint, csPerf, meerkat }); mends.name = 'mends-precinct'; group.add(mends);
+  // crochet, not cast: rows of V stitches (2.2 cm rows) catch the light, with a faint sheen on the polypropylene
+  patch(meerkat, 'crochet', (sh) => { ensureWorldVaryings(sh); sh.fragmentShader = sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+  { float row = vWthPos.y / 0.022, ang = atan(vWthN.z, vWthN.x) * 9.0; float v = abs(fract(ang + 0.5 * floor(row)) - 0.5) * 2.0;
+    float st = smoothstep(0.15, 0.6, fract(row) + 0.35 * v) * (1.0 - smoothstep(0.75, 1.0, fract(row)));
+    diffuseColor.rgb *= 0.78 + 0.42 * st; }`); });
+  const emuMetal = new MeshStandardMaterial({ color: 0x4a3a2c, vertexColors: true, roughness: 0.55, metalness: 0.75 });
+  const mends = km.build({ ...mats, lantern, winWarm, csPaint, csPerf, meerkat, emuMetal }); mends.name = 'mends-precinct'; group.add(mends);
   for (const s of bhpSign()) group.add(s);
   return { group, bridge, lamps, colliders, footprints, mends };
 }

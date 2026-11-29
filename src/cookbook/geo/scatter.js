@@ -88,7 +88,7 @@ export function swayPatch(material, { amp = 0.05, freq = 1.6, power = 1.5, heigh
 
 // Foliage lighting for DoubleSide leaf cards / grass: keep the authored (spherical / bent-up) normal on
 // BOTH faces instead of three's back-face flip (no black undersides), and add cheap sun translucency
-// (leaves glow when backlit — the golden-hour cue). trans: strength (0 = off).
+// (leaves glow when backlit - the golden-hour cue). trans: strength (0 = off).
 export function foliagePatch(material, { trans = 0.35 } = {}) {
   const u = { value: trans };
   patch(material, 'foliage', (s) => {
@@ -155,9 +155,9 @@ export function depthFor(material, sway, fade) {
 export const SCATTER_TIERS = { low: { keep: 0.22, fade: 0.34 }, med: { keep: 0.7, fade: 0.8 }, high: { keep: 1, fade: 1 }, ultra: { keep: 1, fade: 1.25 } };
 const _m = new Matrix4(), _q = new Quaternion(), _q2 = new Quaternion(), _p = new Vector3(), _s = new Vector3(), _n = new Vector3(), _up = new Vector3(0, 1, 0), _c = new Color();
 // opts:
-//  parts: [{geo, material}] — all share the instance transforms (trunk + leaves, rock, ...)
+//  parts: [{geo, material}] - all share the instance transforms (trunk + leaves, rock, ...)
 //  points: Float32Array [x,z,...] (or area {x0,z0,w,h} + r for poisson)
-//  heightAt(x,z), normalAt(x,z,out) — ground; slope: [minDeg,maxDeg]; height: [minY,maxY]
+//  heightAt(x,z), normalAt(x,z,out) - ground; slope: [minDeg,maxDeg]; height: [minY,maxY]
 //  mask(x,z,rnd) → probability 0..1 (density map); scale: [min,max]; scaleY: [min,max] extra Y multiplier
 //  align: 0 upright … 1 follow ground normal; sink: metres pushed into the ground (× scale)
 //  tint: {color, h, s, l} per-instance HSL jitter around color; fade: [near, far, widen]; cell: grid size (m)
@@ -196,7 +196,7 @@ export function scatter(G, o) {
   }
   for (const p of o.parts) { // fade/sway uniforms live on the material: one material per distinct fade/sway
     const sig = JSON.stringify([fade, o.sway || null]), prev = p.material.userData.scatterSig;
-    if (prev && prev !== sig) console.warn('scatter: material "' + (p.material.name || p.material.type) + '" reused with a different fade/sway — the last call wins; use one material per scatter setting');
+    if (prev && prev !== sig) console.warn('scatter: material "' + (p.material.name || p.material.type) + '" reused with a different fade/sway - the last call wins; use one material per scatter setting');
     p.material.userData.scatterSig = sig;
     if (o.sway) swayPatch(p.material, o.sway);
     if (fade) fadePatch(p.material, fade[0], fade[1], fade[2] ?? 1);
@@ -230,7 +230,7 @@ export function scatter(G, o) {
 }
 
 // ------------------------------------------------------------------ generators
-// Indexed icosphere (shared vertices) — subdivision `detail` (3 → 642 verts).
+// Indexed icosphere (shared vertices) - subdivision `detail` (3 → 642 verts).
 export function icosphere(detail = 3) {
   const t = (1 + Math.sqrt(5)) / 2;
   let v = [[-1, t, 0], [1, t, 0], [-1, -t, 0], [1, -t, 0], [0, -1, t], [0, 1, t], [0, -1, -t], [0, 1, -t], [t, 0, -1], [t, 0, 1], [-t, 0, -1], [-t, 0, 1]].map((p) => { const l = Math.hypot(...p); return p.map((c) => c / l); });
@@ -307,10 +307,54 @@ export function grassTuftGeo({ seed = 1, blades = 9, h = 0.38, w = 0.028, spread
 
 // Leaf atlas as a DataTexture with hand-built mips: colour is dilated into transparent texels (no dark
 // fringes under alphaTest) and alpha is boosted per mip level so canopies don't go bald at distance.
+// Photographic-style foliage sprigs painted leaf by leaf: a few curved twigs radiating from the card centre, each
+// carrying alternate leaves with a base-to-tip shading gradient, a pale midrib, a sunlit edge and per-leaf hue drift.
+// 'gumSprig': hanging lanceolate eucalypt / peppermint leaves (grey-olive, both sides alike); 'planeSprig': five-lobed
+// London plane leaves (fresher green, darker upper face, paler veins).
+function sprigs(g, size, rnd, kind) {
+  const gum = kind === 'gumSprig', S = size;
+  const leafPath = (L, W) => { g.beginPath();
+    if (gum) { g.moveTo(0, 0); g.bezierCurveTo(W * 0.9, L * 0.25, W * 0.7, L * 0.7, 0.04 * W, L); g.bezierCurveTo(-W * 0.6, L * 0.72, -W * 0.95, L * 0.28, 0, 0); }
+    else { const lobes = [[0, 1.0], [0.62, 0.78], [0.95, 0.38], [-0.95, 0.38], [-0.62, 0.78]]; g.moveTo(0, 0);
+      for (let k = 0; k < 5; k++) { const [ax, ay] = [[0.62, 0.78], [0.95, 0.38], [0, 1.0], [-0.95, 0.38], [-0.62, 0.78]][k]; }
+      g.lineTo(W * 0.18, L * 0.1); g.lineTo(W * 0.95, L * 0.32); g.lineTo(W * 0.55, L * 0.5); g.lineTo(W * 0.72, L * 0.86); g.lineTo(W * 0.2, L * 0.68); g.lineTo(0, L * 1.05);
+      g.lineTo(-W * 0.2, L * 0.68); g.lineTo(-W * 0.72, L * 0.86); g.lineTo(-W * 0.55, L * 0.5); g.lineTo(-W * 0.95, L * 0.32); g.lineTo(-W * 0.18, L * 0.1); g.closePath(); void lobes; }
+    g.closePath(); };
+  const nTw = gum ? 7 : 6;
+  for (let t = 0; t < nTw; t++) {
+    const a0 = (t / nTw) * TAU + rnd() * 0.5, len = S * (0.32 + 0.12 * rnd()), bend = (rnd() - 0.5) * 0.9 + (gum ? 0.5 : 0);
+    // twig as a quadratic curve from the centre outward (gums droop toward +y = down on the card)
+    const ex = Math.cos(a0) * len, ey = Math.sin(a0) * len + (gum ? len * 0.35 : 0), cx = Math.cos(a0 + bend) * len * 0.55, cy = Math.sin(a0 + bend) * len * 0.55;
+    g.strokeStyle = gum ? 'rgb(120,82,58)' : 'rgb(96,78,52)'; g.lineWidth = Math.max(1, S / 300); g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(cx, cy, ex, ey); g.stroke();
+    const nL = gum ? 9 : 5;
+    for (let i = 1; i <= nL; i++) {
+      const u = i / (nL + 0.4), px = 2 * (1 - u) * u * cx + u * u * ex, py = 2 * (1 - u) * u * cy + u * u * ey;
+      const dx = 2 * (1 - u) * cx + 2 * u * (ex - cx), dy = 2 * (1 - u) * cy + 2 * u * (ey - cy), dir = Math.atan2(dy, dx), side = i % 2 ? 1 : -1;
+      const L = S * (gum ? 0.1 : 0.085) * (0.75 + 0.5 * rnd()) * (gum ? 1 : 1.0), W = L * (gum ? 0.2 : 0.62);
+      g.save(); g.translate(px, py);
+      // leaf hangs off the twig: gums swing down (+y), planes fan out to the side
+      const ang = gum ? Math.atan2(1, side * 0.45) + (rnd() - 0.5) * 0.6 - Math.PI / 2 : dir + side * (0.9 + 0.4 * rnd()) - Math.PI / 2;
+      g.rotate(ang);
+      const h = rnd(), lv = 0.82 + 0.36 * rnd();
+      const base = gum ? [92 + 20 * h, 106 + 14 * h, 78 + 10 * h] : [64 + 22 * h, 98 + 24 * h, 44 + 10 * h];
+      const tip = gum ? [124 + 16 * h, 128 + 12 * h, 92] : [96 + 18 * h, 128 + 18 * h, 60];
+      const gr = g.createLinearGradient(0, 0, 0, L); gr.addColorStop(0, `rgb(${(base[0] * lv) | 0},${(base[1] * lv) | 0},${(base[2] * lv) | 0})`); gr.addColorStop(1, `rgb(${(tip[0] * lv) | 0},${(tip[1] * lv) | 0},${(tip[2] * lv) | 0})`);
+      g.fillStyle = gr; leafPath(L, W); g.fill();
+      // sunlit edge on one side, shade on the other (reads as a curved leaf blade)
+      g.save(); leafPath(L, W); g.clip();
+      const sg = g.createLinearGradient(-W, 0, W, 0); sg.addColorStop(0, 'rgba(0,0,0,0.22)'); sg.addColorStop(0.5, 'rgba(0,0,0,0)'); sg.addColorStop(0.85, 'rgba(255,255,230,0.16)'); g.fillStyle = sg; g.fillRect(-W, 0, 2 * W, L * 1.1);
+      g.restore();
+      g.strokeStyle = gum ? 'rgba(220,215,170,0.45)' : 'rgba(200,215,150,0.5)'; g.lineWidth = Math.max(0.8, S / 600); g.beginPath(); g.moveTo(0, 0); g.lineTo(0, L * 0.92); g.stroke();
+      if (!gum) for (const sx of [-1, 1]) { g.beginPath(); g.moveTo(0, L * 0.12); g.lineTo(sx * W * 0.75, L * 0.35); g.moveTo(0, L * 0.25); g.lineTo(sx * W * 0.5, L * 0.78); g.stroke(); }
+      g.restore();
+    }
+  }
+}
 export function leafTexture({ size = 256, seed = 5, leaves = 70, kind = 'broad' } = {}) {
   const rnd = rngFrom(seed), cv = document.createElement('canvas'); cv.width = cv.height = size;
   const g = cv.getContext('2d');
   g.translate(size / 2, size / 2);
+  if (kind === 'gumSprig' || kind === 'planeSprig') { sprigs(g, size, rnd, kind); leaves = 0; }
   for (let i = 0; i < leaves; i++) { // leaves arranged on a twig fan: denser in the middle
     const a = rnd() * TAU, r = Math.pow(rnd(), 0.7) * size * 0.4, x = Math.cos(a) * r, y = Math.sin(a) * r;
     const L = size * (kind === 'needle' ? 0.12 : kind === 'lance' ? 0.14 : 0.1) * (0.7 + 0.6 * rnd()), W = L * (kind === 'needle' ? 0.12 : kind === 'lance' ? 0.24 : 0.45);
@@ -322,7 +366,7 @@ export function leafTexture({ size = 256, seed = 5, leaves = 70, kind = 'broad' 
     g.restore();
   }
   const img = g.getImageData(0, 0, size, size).data;
-  // dilate colour into alpha=0 texels (8 passes) — their rgb is what filtering blends at leaf edges
+  // dilate colour into alpha=0 texels (8 passes) - their rgb is what filtering blends at leaf edges
   const rgb = new Float32Array(size * size * 3), A = new Float32Array(size * size), have = new Uint8Array(size * size);
   for (let i = 0; i < size * size; i++) { A[i] = img[i * 4 + 3] / 255; if (A[i] > 0.05) { have[i] = 1; rgb[i * 3] = img[i * 4] / A[i]; rgb[i * 3 + 1] = img[i * 4 + 1] / A[i]; rgb[i * 3 + 2] = img[i * 4 + 2] / A[i]; } }
   for (let pass = 0; pass < 8; pass++) {

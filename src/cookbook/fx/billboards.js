@@ -1,5 +1,5 @@
 // Lit, soft, sorted billboards: fire (flipbook), smoke/steam/dust puffs (atlas), glow (analytic flash) and
-// ground shock rings — ONE instanced draw call, premultiplied alpha so emissive fire and absorbing smoke mix
+// ground shock rings - ONE instanced draw call, premultiplied alpha so emissive fire and absorbing smoke mix
 // correctly. Puffs carry a normal in the atlas → real sun wrap-lighting + forward-scatter rim + sky/ground ambient.
 // Soft-particle fade against scene depth (uFxDepth, linear metres) when available, camera-near fade always.
 import { PlaneGeometry, ShaderMaterial, Vector3 } from 'three';

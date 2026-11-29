@@ -8,7 +8,7 @@
 //   const refl = createPlanarReflection(G, { height: 0, hide: [groundMesh] });
 //   patchGround(groundMat, { mask, refl });      // ground.js consumes refl.uniforms
 //   // rendering: runs on G.emit('prerender') (post pipeline). If no 'prerender' arrived in the previous frame,
-//   // it renders itself at the end of 'update' — i.e. it always works, with or without a post pipeline.
+//   // it renders itself at the end of 'update' - i.e. it always works, with or without a post pipeline.
 //
 // Quality: off on 'low' (shaders fall back to env reflections), 0.5x on 'med'/'high', 1x on 'ultra'.
 // Objects with userData.noReflect = true (direct children of the scene) and everything in `hide` are hidden
@@ -144,7 +144,7 @@ export function createPlanarReflection(G, opts = {}) {
   // post pipeline emits 'prerender' right before the main scene render (best: camera is final)
   const onPre = () => { lastPrerender = G.frame; api.update(); };
   // fallback: no pipeline → render at the end of the update phase (after controllers moved the camera,
-  // because this listener is registered late — create the reflection after your camera controller).
+  // because this listener is registered late - create the reflection after your camera controller).
   const onUpd = () => { if (G.frame - lastPrerender > 1) api.update(); };
   G.on('prerender', onPre);
   G.on('update', onUpd);

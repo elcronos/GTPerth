@@ -6,7 +6,7 @@ export const POSES = [
   [6, 10.5, 14, -850, 30, 460],            // 1 establishing: from the EQ Bridge over the inlet mouth toward the Narrows + Kings Park
   [53.7, 4.0, -218, 15, 2.2, -127],        // 2 gameplay eye at spawn (third-person cam behind the player at The Landing), toward the ferry terminal
   [62, 4.4, -96, 21, 2.6, -122],           // 3 hero object: MV Tricia berthed at the Elizabeth Quay ferry terminal
-  [-215, 3.9, 1352, 40, 72, -400],         // 4 second biome: Mends Street Jetty, South Perth — the postcard view of the CBD skyline
+  [-215, 3.9, 1352, 40, 72, -400],         // 4 second biome: Mends Street Jetty, South Perth - the postcard view of the CBD skyline
   [-102, 9.0, 330, -150, 1.5, 420],        // 5 action: stolen ferry crossing Perth Water with the Water Police on its tail (?show=chase)
   [8, 4.8, 34, 190, 24, -16],              // 6 reverse angle: Bell Tower, Ritz-Carlton and Barrack Square
 ];

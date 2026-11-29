@@ -10,7 +10,7 @@
 //
 // Anti-aliasing rule: a streak is never thinner than `minPx` (0.75 px default, 1.0 on high/ultra); when its true
 // width is smaller its alpha is scaled by true/clamped width, so total energy is constant and nothing flickers.
-// Particles are fogged with lighting/atmos (transmittance only — they are additive).
+// Particles are fogged with lighting/atmos (transmittance only - they are additive).
 // Hidden in planar reflections (userData.noReflect). Shelters: up to 4 AABBs where rain is killed (interiors).
 import {
   InstancedBufferGeometry, InstancedBufferAttribute, BufferAttribute, Mesh, ShaderMaterial, AdditiveBlending,

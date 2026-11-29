@@ -7,3 +7,10 @@ round 3 (r9): Bell Tower 6.5 · Ritz 4.5 (bronze podium not yet rendered) · fer
 round 4 (r10 + anim5): Bell Tower 7 · Ritz entrance 6 · EQ trees 6.5 · animations 5.5 → follow-up fixes rendered and checked
 (uppercut wind-up/strike, isosceles police aim, wider copper shells reading as one bell from the boardwalk, no deck glare)
 gameplay bots: playtest.json PASS (22 asserts), tools/qa/playtest_areas.json PASS (14 asserts incl. car + ferry steering direction)
+
+South Perth / mission pass (Nov 29): Mends St shops + signs, Windsor Hotel, BP, meerkats/emus, jetty flicker, helicopter
+critic round 1 (r2-r4 renders): Mends St day 4 · night 3.5 · Windsor 3 · jetty dusk 5 · meerkats 2 · river 4
+  → fixes: Windsor in red brick with gables + post capitals, plane trees + kerbside parking + fairy lights on Mends St,
+    crochet stitch shading on the meerkats, lit dining room behind the Mister Walker glass, tall BP price pylon
+gameplay bots: playtest.json PASS (25 asserts, incl. new evade step + mission card), playtest_areas.json PASS through the
+pause/resume block; helicopter block re-run on its own (sees you in the open, loses you under an awning, breaks off) PASS

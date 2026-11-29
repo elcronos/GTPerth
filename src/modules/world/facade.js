@@ -1,5 +1,5 @@
 // Building facades: one MeshStandardMaterial patch that draws real-scale curtain walls on plain extruded geometry.
-//   uv          = (metres along the wall perimeter, metres up)   — roofs use world xz
+//   uv          = (metres along the wall perimeter, metres up)   - roofs use world xz
 //   aFac        = (panel width m, floor height m, style, seed)
 //   color       = frame / cladding / slab colour (linear, vertex colour)
 //   aGlass      = reflective glass F0 tint (linear)
@@ -124,7 +124,8 @@ float fcBand(float x, float w, float aa) { return (1.0 - smoothstep(w - 0.5 * aa
     float mull = fcBand(dE.x, 0.07, aa.x);
     float inGlz = smoothstep(0.30, 0.30 + aa.y, gy) * (1.0 - smoothstep(3.3, 3.3 + aa.y, gy));
     float shutter = step(0.95, hu2);                            // a closed roller shutter here and there
-    glass = inGlz * (1.0 - mull) * (1.0 - shutter);
+    float transom = fcBand(abs(gy - 2.55), 0.04, aa.y);                // transom bar over the doors and display windows
+    glass = inGlz * (1.0 - mull) * (1.0 - shutter) * (1.0 - transom);
     slab = 0.0;
     vec3 plinth = vec3(0.045, 0.043, 0.042);
     vec3 shut = vec3(0.30, 0.30, 0.29) * (0.85 + 0.15 * step(0.5, fract(gy * 9.0)));
@@ -173,7 +174,8 @@ float fcBand(float x, float w, float aa) { return (1.0 - smoothstep(w - 0.5 * aa
   float ttx = abs(tt.x), tty = abs(tt.y), ttz = tt.z;
   float t = min(min(ttx, tty), ttz);
   vec3 hp = p0 + d * t;
-  float lit = shop > 0.5 ? step(0.12, fcH(cell * 0.31 + seed)) : step(0.94 - 0.20 * uNight, 0.8 * fcH(vec2(floor(cell.x / (1.0 + 3.0 * fcH(vec2(cell.y, seed)))), cell.y) * 0.73 + seed) + 0.2 * fcH(cell * 0.73 + seed));
+  // shops: lit per tenancy; after dark a third of them have closed (restaurants and bars stay open)
+  float lit = shop > 0.5 ? step(0.12 + 0.24 * uNight, fcH(vec2(floor(vFUv.x / 9.6), seed * 0.37) + 0.5)) : step(0.94 - 0.20 * uNight, 0.8 * fcH(vec2(floor(cell.x / (1.0 + 3.0 * fcH(vec2(cell.y, seed)))), cell.y) * 0.73 + seed) + 0.2 * fcH(cell * 0.73 + seed));
   vec3 lampC = mix(vec3(1.0, 0.76, 0.50), vec3(0.80, 0.88, 1.0), step(0.72, fcH(cell + 9.1)));
   // every surface is evaluated unconditionally (derivatives in divergent branches are undefined → pixel speckle),
   // then selected by ordering rather than float equality
@@ -182,14 +184,18 @@ float fcBand(float x, float w, float aa) { return (1.0 - smoothstep(w - 0.5 * aa
   vec3 rBack = mix(vec3(0.30, 0.29, 0.27), vec3(0.14, 0.12, 0.11), desk * (1.0 - farRoom));
   vec2 lpp = hp.xz * vec2(0.5, 0.45); vec2 lp = fract(lpp); vec2 lw = fwidth(lpp) + 0.02;
   float panel = smoothstep(0.3 - lw.x, 0.3 + lw.x, lp.x) * (1.0 - smoothstep(0.7 - lw.x, 0.7 + lw.x, lp.x)) * smoothstep(0.3 - lw.y, 0.3 + lw.y, lp.y) * (1.0 - smoothstep(0.7 - lw.y, 0.7 + lw.y, lp.y)) * (1.0 - farRoom);
-  vec3 rCeil = vec3(0.5) + panel * lit * mix(1.6, 3.4, uNight) * lampC;
+  vec3 rCeil = vec3(0.5) * (shop > 0.5 ? 0.45 : 1.0) + panel * lit * mix(1.6, 3.4, uNight) * lampC;
   vec3 rFloor = mix(vec3(0.22, 0.2, 0.19), vec3(0.32, 0.27, 0.22), rnd2);
   vec3 rSide = vec3(0.62, 0.6, 0.57);
-  if (shop > 0.5) { rBack = mix(vec3(0.10, 0.09, 0.08), signC * 0.8 + 0.05, 0.4) * (0.5 + 0.5 * step(0.5, fract(hp.y * 1.4))); rSide *= 0.45; }   // shelving, merchandise
+  if (shop > 0.5) {   // shelving and merchandise: shelf lines, product blocks in the tenancy's colours, darker side walls
+    vec2 sc = floor(vec2(hp.x * 2.2, hp.y * 1.4)); float sh = step(0.5, fract(hp.y * 1.4));
+    vec3 goods = mix(vec3(0.08, 0.075, 0.07), mix(signC * 1.4 + 0.06, vec3(0.42, 0.40, 0.36), step(0.5, fcH(sc + seed))), step(0.35, fcH(sc * 1.3 + seed + 2.0)));
+    rBack = mix(vec3(0.06, 0.055, 0.05), goods, 0.75 * (1.0 - farRoom)) * (0.45 + 0.55 * sh);
+    rSide = vec3(0.16, 0.15, 0.14) * (0.55 + 0.45 * step(0.5, fract(hp.z * 1.1))); rFloor *= 0.7; }
   vec3 room = ttz <= min(ttx, tty) ? rBack : (tty <= ttx ? (d.y > 0.0 ? rCeil : rFloor) : rSide);
   float dark = 0.08 + 0.10 * rnd;
   if (shop > 0.5) { room = mix(room, room * mix(vec3(1.0), signC * 2.5 + 0.4, 0.35), step(0.5, fcH(cell + 3.3))); lampC = vec3(1.0, 0.88, 0.7); }
-  room *= lit > 0.5 ? (shop > 0.5 ? 0.9 * lampC * (0.62 + 2.4 * uNight) : 0.24 * lampC * (0.45 + 2.2 * uNight) * (0.55 + 0.9 * fcH(cell + 5.7))) : vec3(dark * 0.5, dark * 0.52, dark * 0.6);
+  room *= lit > 0.5 ? (shop > 0.5 ? 0.62 * lampC * (0.6 + 1.25 * uNight) : 0.24 * lampC * (0.45 + 2.2 * uNight) * (0.55 + 0.9 * fcH(cell + 5.7))) : vec3(dark * 0.5, dark * 0.52, dark * 0.6);
   float fog = exp(-t * 0.12); room *= mix(0.5, 1.0, fog);
   // blinds partly drawn
   vec2 zone = vec2(floor(cell.x / 5.0), cell.y);   // blinds set per tenancy zone, not per window (no pixel confetti)

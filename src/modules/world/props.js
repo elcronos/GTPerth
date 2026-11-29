@@ -2,7 +2,7 @@
 // street lights, benches, bollards, moored boats, black swans, Fifteen The Esplanade hoarding, the Landing carousel.
 import {
   Group, InstancedMesh, Matrix4, Quaternion, Vector3, Euler, MeshStandardMaterial, DoubleSide, CanvasTexture, SRGBColorSpace,
-  Color, BufferGeometry, Float32BufferAttribute, Mesh, BoxGeometry, ConeGeometry, PlaneGeometry, ShaderMaterial, AdditiveBlending, DataTexture, RedFormat, UnsignedByteType, LinearFilter, Vector4,
+  Color, BufferGeometry, Float32BufferAttribute, Mesh, Points, BoxGeometry, ConeGeometry, PlaneGeometry, ShaderMaterial, AdditiveBlending, DataTexture, RedFormat, UnsignedByteType, LinearFilter, Vector4,
 } from 'three';
 import { patchUniforms, patch, sharedUniform } from '../../cookbook/engine/patch.js';
 import { lampReceive } from './lampmap.js';
@@ -105,8 +105,8 @@ export function create(G, { mats, roads, footprints = [], lamps = [] }) {
   const colliders = [];
   group.add(createAttractions(G, { mats, colliders, lamps }).group);   // Venetian carousel + BHP water park (eqattractions.js)
   // ----- trees
-  const leafTex = leafTexture({ size: 256, seed: 5, kind: 'broad' });
-  const euTex = leafTexture({ size: 256, seed: 7, kind: 'lance', leaves: 150 });   // lanceolate gum leaves (needles read as pine)
+  const leafTex = leafTexture({ size: 512, seed: 5, kind: 'planeSprig' });
+  const euTex = leafTexture({ size: 512, seed: 7, kind: 'gumSprig' });   // lanceolate gum leaves (needles read as pine)
   const leafMat = (tex, tint) => { const m = new MeshStandardMaterial({ map: tex, alphaTest: 0.45, side: DoubleSide, vertexColors: true, roughness: 0.88, envMapIntensity: 0.35, color: new Color(tint) }); foliagePatch(m, { trans: 0.22 }); m.name = 'leaves'; return m; };
   const barkMat = () => {
     const m = new MeshStandardMaterial({ color: 0x6f655a, roughness: 0.9, vertexColors: true }); m.name = 'bark';
@@ -127,6 +127,23 @@ export function create(G, { mats, roads, footprints = [], lamps = [] }) {
   const lineTrees = (P, spacing, off, oneSide) => { const pts = []; for (let i = 0; i < P.length - 1; i++) { const a = P[i], b = P[i + 1]; const L = Math.hypot(b[0] - a[0], b[1] - a[1]); const tx = (b[0] - a[0]) / L, tz = (b[1] - a[1]) / L; for (let d = spacing / 2; d < L; d += spacing) for (const s of (oneSide ? [1] : [-1, 1])) pts.push(a[0] + tx * d + tz * off * s, a[1] + tz * d - tx * off * s); } return pts; };
   // London planes on Barrack Street + The Esplanade, Moreton Bay fig-like big trees around One The Esplanade
   const planePts = []; for (const r of ROADS) { if ((r.cls !== 'p' && r.cls !== 's') || r.oneway && r.lanes < 2 || !r.pts.some((p) => p[1] < -150 && p[1] > -900 && p[0] > -450 && p[0] < 650)) continue; planePts.push(...lineTrees(r.pts, 18, r.w / 2 + 2.2, r.oneway)); }
+  // Mends St: street trees along both kerbs between the lamps (Connect South added fairy lights to them)
+  const fairyTrees = [];
+  for (const r of ROADS) if (r.street === 'Mends Street' && r.pts.length > 5) { const t = lineTrees(r.pts, 21, r.w / 2 + 2.2, false); for (let i = 0; i < t.length; i += 2) if (t[i + 1] > 1384 && t[i + 1] < 1508) { planePts.push(t[i], t[i + 1]); fairyTrees.push([t[i], t[i + 1]]); } }
+  // the fairy lights the City strung through the Mends St trees (2026): warm LED points wound round the limbs and through
+  // the crown, on after dusk, a slow per-bulb twinkle
+  if (fairyTrees.length) {
+    const fr = rngFrom(77), pos = [], ph = [];
+    for (const [x, z] of fairyTrees) { if (nearRoad(x, z)) continue; const y0 = heightAt(x, z);
+      for (let i = 0; i < 150; i++) { const a = fr() * 6.283, h = fr(), r = (i < 40 ? 0.35 : 1.2 + 2.6 * Math.sqrt(fr())) * (1 - 0.35 * h);
+        pos.push(x + Math.cos(a) * r, y0 + (i < 40 ? 0.6 + 4.2 * h : 4.2 + 3.6 * h), z + Math.sin(a) * r); ph.push(fr() * 6.283); } }
+    const g = new BufferGeometry(); g.setAttribute('position', new Float32BufferAttribute(pos, 3)); g.setAttribute('phase', new Float32BufferAttribute(ph, 1));
+    const fm = new ShaderMaterial({ transparent: true, depthWrite: false, blending: AdditiveBlending, uniforms: { uNight: sharedUniform('uNight', 'float', 0), uT: { value: 0 } },
+      vertexShader: 'attribute float phase; uniform float uT; varying float vA; void main() { vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mv; vA = 0.65 + 0.35 * sin(uT * 1.7 + phase * 3.0); gl_PointSize = clamp(90.0 / -mv.z, 1.5, 6.0); }',
+      fragmentShader: 'uniform float uNight; varying float vA; void main() { vec2 d = gl_PointCoord - 0.5; float k = exp(-dot(d, d) * 18.0); gl_FragColor = vec4(vec3(1.0, 0.78, 0.45) * 3.0 * k * vA * uNight, 1.0); }' });
+    const pts = new Points(g, fm); pts.name = 'mends-fairy-lights'; pts.frustumCulled = false; group.add(pts);
+    G.on?.('update', () => { fm.uniforms.uT.value = G.t || 0; pts.visible = fm.uniforms.uNight.value > 0.05; });
+  }
   { const ok = []; for (let i = 0; i < planePts.length; i += 2) if (!nearRoad(planePts[i], planePts[i + 1])) ok.push(planePts[i], planePts[i + 1]); planePts.length = 0; planePts.push(...ok); }   // never in a carriageway
   const inFoot = (x, z) => footprints.some((f) => { const P = f.pts; let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { if ((P[i][1] > z) !== (P[j][1] > z) && x < ((P[j][0] - P[i][0]) * (z - P[i][1])) / (P[j][1] - P[i][1]) + P[i][0]) c = !c; } return c; });
   const keep = (arr, pad = 0) => { const o = []; for (let i = 0; i < arr.length; i += 2) if (!inFoot(arr[i], arr[i + 1]) && !inFoot(arr[i] + pad, arr[i + 1]) && !inFoot(arr[i] - pad, arr[i + 1]) && !inFoot(arr[i], arr[i + 1] + pad) && !inFoot(arr[i], arr[i + 1] - pad)) o.push(arr[i], arr[i + 1]); return o; };
@@ -158,7 +175,7 @@ export function create(G, { mats, roads, footprints = [], lamps = [] }) {
   // and the escarpment, with a dark shrub understorey. Dense low-cost canopy clumps fill between the full trees.
   const kpAccept = (x, z) => heightAt(x, z) > 6 && isLand(x, z) && Math.hypot(x - PLACES.warMemorial[0], z - PLACES.warMemorial[1]) > 55 && !nearRoad(x, z) && !inFoot(x, z);
   const clumpPts = poissonDisk({ x0: -2000, z0: -950, w: 1350, h: 1700, r: G.quality.tier === 'high' || G.quality.tier === 'ultra' ? 7.5 : 9.5, rng, accept: kpAccept });
-  const clump = bushGeo({ seed: 21, radius: 4.8, height: 6.2, cards: hiT ? 64 : lo ? 28 : 48, leafSize: hiT ? 2.5 : lo ? 4.0 : 3.3 });   // 15–20 m jarrah / marri / tuart crowns
+  const clump = bushGeo({ seed: 21, radius: 4.8, height: 6.2, cards: hiT ? 64 : lo ? 28 : 48, leafSize: hiT ? 2.5 : lo ? 4.0 : 3.3 });   // 15-20 m jarrah / marri / tuart crowns
   clump.translate(0, 5.6, 0);
   const stem = lathe([[0.26, 0], [0.12, 5.4], [0, 6.0]], { seg: 4, crease: 89 });   // ends inside the crown
   const cm = leafMat(euTex, 0x8a8c98), cb = barkMat(); cb.color.set(0x6a6050);   // olive grey-green bush canopy, paler stems
@@ -255,10 +272,11 @@ export function create(G, { mats, roads, footprints = [], lamps = [] }) {
   // ----- street lights along roads + promenades, benches, bollards
   const lampM = [], benchM = [];
   for (const r of ROADS) {
-    if (r.cls !== 't' && r.cls !== 'p') continue;
+    const mends = r.street === 'Mends Street';   // the shopping strip is lit along both kerbs (it was a dark canyon at night)
+    if (r.cls !== 't' && r.cls !== 'p' && !mends) continue;
     for (let i = 0; i < r.pts.length - 1; i++) {
       const a = r.pts[i], b = r.pts[i + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]); const tx = (b[0] - a[0]) / L, tz = (b[1] - a[1]) / L;
-      for (let d = 12; d < L; d += 46) for (const s of (r.oneway ? [1] : [-1, 1])) {
+      for (let d = mends ? 6 : 12; d < L; d += mends ? 21 : 46) for (const s of (r.oneway ? [1] : [-1, 1])) {
         const x = a[0] + tx * d + tz * (r.w / 2 + 0.8) * s, z = a[1] + tz * d - tx * (r.w / 2 + 0.8) * s;
         if (!isLand(x, z)) continue;
         lampM.push(M(x, heightAt(x, z), z, Math.atan2(-tz * s, tx * s) + Math.PI / 2 * 0));
@@ -274,7 +292,7 @@ export function create(G, { mats, roads, footprints = [], lamps = [] }) {
   const lampMats = { ...mats, lamp: new MeshStandardMaterial({ color: 0x222222, emissive: new Color(1.0, 0.85, 0.6), emissiveIntensity: 0.5, roughness: 0.4 }) };
   (G.nightMats ||= []).push({ mat: lampMats.lamp, day: 0.2, night: 40 });
   group.add(instanced(G, lampGeo(), lampMats, lampM, 'lamps'));
-  // night: street-lamp light map — every lamp head splatted (Gaussian, sigma ~5 m) into a 1024² ground texture that the
+  // night: street-lamp light map - every lamp head splatted (Gaussian, sigma ~5 m) into a 1024² ground texture that the
   // ground and road shaders multiply by their own albedo (keeps the paving texture; no extra draw call)
   {
     const N = 2048, box = [-2000, -1300, 4100, 3600], data = new Uint8Array(N * N);

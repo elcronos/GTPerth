@@ -190,7 +190,7 @@ export function createAttractions(G, { mats, colliders, lamps }) {
       c.font = 'bold 86px sans-serif'; c.fillText('OPEN', w / 2, 70); c.font = '28px sans-serif'; c.fillText('Open daily from 10am', w / 2, 128); }, 1.5, 0.47, [0, 3.0, -5.6 - 0.1], 0, 0.9);
     (G.nightMats ||= []).push({ mat: open.material, day: 0.9, night: 1.6 });
     label(512, 720, (c, w, h) => { c.fillStyle = '#0d3b2a'; c.fillRect(0, 0, w, h); c.fillStyle = '#fff'; c.textAlign = 'center'; c.font = 'bold 54px sans-serif'; c.fillText('THE BELL TOWER', w / 2, 90);
-      c.font = '34px sans-serif'; c.fillStyle = '#cfe8dc'; ['Swan Bells · Barrack Square', '', 'Open daily', '10:00 – 16:00', 'last entry 15:45', '', 'Bell ringing', 'Thu, Sat & Sun 12:00'].forEach((l, i) => c.fillText(l, w / 2, 170 + i * 50));
+      c.font = '34px sans-serif'; c.fillStyle = '#cfe8dc'; ['Swan Bells · Barrack Square', '', 'Open daily', '10:00 to 16:00', 'last entry 15:45', '', 'Bell ringing', 'Thu, Sat & Sun 12:00'].forEach((l, i) => c.fillText(l, w / 2, 170 + i * 50));
       c.fillStyle = '#1f6b4e'; c.fillRect(30, 590, w - 60, 90); c.fillStyle = '#fff'; c.font = 'bold 46px sans-serif'; c.fillText('ENTRY  →', w / 2, 650); },
       0.6, 0.84, [3.0, 1.15, -12.39], -0.1);
   }

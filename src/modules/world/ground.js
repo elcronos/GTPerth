@@ -6,7 +6,7 @@ import {
   ShapeUtils, Vector2, BufferGeometry, Float32BufferAttribute, Mesh, MeshStandardMaterial, CanvasTexture, LinearFilter,
   LinearMipmapLinearFilter, RepeatWrapping, Color, SRGBColorSpace, NoColorSpace,
 } from 'three';
-import { NORTH_LAND, SOUTH_LAND, ISLAND, ISLAND_POLY, HEIRISSON, SHORE_N, SHORE_S, ROADS, heightAt, isLand, PROMENADE_Y } from '../../map.js';
+import { NORTH_LAND, SOUTH_LAND, ISLAND, ISLAND_POLY, HEIRISSON, SHORE_N, SHORE_S, ROADS, heightAt, isLand, PROMENADE_Y, deckAt } from '../../map.js';
 import { OSM_MASK } from '../../assets/osm_mask.js';
 import './lampmap.js';
 import { patch } from '../../cookbook/engine/patch.js';
@@ -309,8 +309,10 @@ export function create(G, { mats }) {
     return strip(pts, (p, n) => { const y = heightAt(p[0], p[1]); const o = 0.02 * s; return [[p[0] + n[0] * o, y + 0.001, p[1] + n[1] * o], [p[0] + n[0] * o, -3, p[1] + n[1] * o]]; }, () => wn); };
   const slopeGeo = (pts, run_, toY) => { const s = waterSide(pts[Math.floor(pts.length / 2)], (() => { const a = pts[0], b = pts[1]; const l = Math.hypot(b[0] - a[0], b[1] - a[1]); return [(b[1] - a[1]) / l, -(b[0] - a[0]) / l]; })());
     return strip(pts, (p, n) => { const y = heightAt(p[0], p[1]); return [[p[0], y - 0.02, p[1]], [p[0] + n[0] * run_ * s, toY, p[1] + n[1] * run_ * s]]; }, () => [0, 1, 0]); };
+  // under a jetty deck the coping drops out of sight: the South Perth coping top (+0.04) is exactly the Mends deck height,
+  // and the two z-fought into flickering white patches on the walkway (player report)
   const copingGeo = (pts, w, hgt) => { const s = waterSide(pts[Math.floor(pts.length / 2)], (() => { const a = pts[0], b = pts[1]; const l = Math.hypot(b[0] - a[0], b[1] - a[1]); return [(b[1] - a[1]) / l, -(b[0] - a[0]) / l]; })());
-    return strip(pts, (p, n) => { const y = heightAt(p[0], p[1]) + hgt; return [[p[0] - n[0] * w * s, y, p[1] - n[1] * w * s], [p[0] + n[0] * 0.08 * s, y, p[1] + n[1] * 0.08 * s]]; }, () => [0, 1, 0]); };
+    return strip(pts, (p, n) => { const y = heightAt(p[0], p[1]) + (deckAt(p[0], p[1]) !== null || deckAt(p[0] - n[0] * w * s, p[1] - n[1] * w * s) !== null ? -0.06 : hgt); return [[p[0] - n[0] * w * s, y, p[1] - n[1] * w * s], [p[0] + n[0] * 0.08 * s, y, p[1] + n[1] * 0.08 * s]]; }, () => [0, 1, 0]); };
 
   // coping block front face (overhangs the wall by 8 cm) and a dark wet/algae band just above the waterline
   const copeFace = (pts, hgt) => { const s = waterSide(pts[Math.floor(pts.length / 2)], (() => { const a = pts[0], b = pts[1]; const l = Math.hypot(b[0] - a[0], b[1] - a[1]); return [(b[1] - a[1]) / l, -(b[0] - a[0]) / l]; })());

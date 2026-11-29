@@ -89,7 +89,7 @@ export function patchAtmos(material, { additive = false } = {}) {
   });
 }
 
-// Convenience: patch every material under an Object3D (skips ShaderMaterials — they call atmosApply themselves).
+// Convenience: patch every material under an Object3D (skips ShaderMaterials - they call atmosApply themselves).
 export function patchAtmosTree(root, opts) {
   root.traverse((o) => {
     const ms = Array.isArray(o.material) ? o.material : o.material ? [o.material] : [];

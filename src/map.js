@@ -67,7 +67,7 @@ export function distPoly(x, z, P) {
   }
   return Math.sqrt(best);
 }
-// Kings Park escarpment toe (Mounts Bay Road side) — the cliff rises inland of this line.
+// Kings Park escarpment toe (Mounts Bay Road side) - the cliff rises inland of this line.
 export const ESCARPMENT = [[-905, -120], [-960, 60], [-1050, 200], [-1200, 330], [-1500, 520], [-1900, 760]];   // foot of Mount Eliza (Mounts Bay Rd)
 export const PROMENADE_Y = 2.2;     // quay / promenade level above water
 

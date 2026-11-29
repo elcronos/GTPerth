@@ -1,5 +1,5 @@
 /*! Portions adapted from MIT-licensed code, Copyright (c) 2026 Maksymilian Dendura. Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions: The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software. THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE. */
-// CPU noise + small math helpers shared by geo/*, decals/* and backdrop/* (load-time only — never per frame).
+// CPU noise + small math helpers shared by geo/*, decals/* and backdrop/* (load-time only - never per frame).
 // Value noise with quintic fade (no grid artefacts at 1st derivative), fbm, ridged fbm, domain warp.
 // Hash adapted from MIT-licensed code, Copyright (c) 2026 Maksymilian Dendura (see THIRD_PARTY_NOTICES.md).
 
@@ -7,7 +7,7 @@ export const clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
 export const mix = (a, b, t) => a + (b - a) * t;
 export const sstep = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
 
-// mulberry32 — same as engine/core.js G.rng, duplicated so geo files work standalone in node tests
+// mulberry32 - same as engine/core.js G.rng, duplicated so geo files work standalone in node tests
 export const rngFrom = (seed) => () => {
   seed |= 0; seed = (seed + 0x6d2b79f5) | 0;
   let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);

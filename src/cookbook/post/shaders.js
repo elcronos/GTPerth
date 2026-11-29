@@ -285,7 +285,7 @@ void main() {
   float ao; vec4 vol;
   upsample(vUv, z, ao, vol);
   if (uAO > 0.0) {
-    // AO "mostly on ambient": we have no separate ambient buffer, so judge by displayed brightness —
+    // AO "mostly on ambient": we have no separate ambient buffer, so judge by displayed brightness -
     // sun-lit pixels keep most of their light, shadowed/ambient pixels take the full occlusion.
     float L = texelFetch(tAdapt, ivec2(0), 0).r;
     float e = clamp(uAdaptKey / max(L, 1e-4), uAdaptClamp.x, uAdaptClamp.y);

@@ -98,20 +98,27 @@ export function createDayCycle(G, { sky, env, shadows }) {
     const s = solar(h);
     const el = s.el, k = sample(el); cur = { el, az: s.az, k };
     // sun direction (towards the sun): x east, z south
-    const ce = Math.cos(Math.max(el, 1.5) * R);
-    const sunV = tmp.set(Math.sin(s.az) * ce, Math.sin(Math.max(el, 1.5) * R), -Math.cos(s.az) * ce).normalize();
+    const ce = Math.cos(Math.max(el, 3.5) * R);
+    const sunV = tmp.set(Math.sin(s.az) * ce, Math.sin(Math.max(el, 3.5) * R), -Math.cos(s.az) * ce).normalize();
     const night = Math.min(1, Math.max(0, (-el - 1) / 7));          // 0 above -1°, 1 below -8°
-    if (night < 1 && el > -1) { G.sun.dir.copy(sunV); G.sun.color.setRGB(...k.sun); G.sun.intensity = k.si; }
+    // a sun at or under the horizon casts only grazing, 20-40x stretched shadows (jagged, crawling patches on decks and
+    // paving), so its direct light fades out over the last few degrees; the sky and bounce carry the golden hour
+    const graze = Math.min(1, Math.max(0, (el + 0.5) / 4.5)), grazeK = graze * graze * (3 - 2 * graze);
+    if (night < 1 && el > -1) { G.sun.dir.copy(sunV); G.sun.color.setRGB(...k.sun); G.sun.intensity = k.si * grazeK; }
     else {
       // twilight → moonlight: the moon takes over the key light (cool, dim)
+      // the key light hands over from the set sun to the moon without sweeping across the sky (a rotating key light makes
+      // every shadow crawl): the sun fades out on its own bearing, then the moon fades in on its fixed one
       const m = night;
-      G.sun.dir.copy(sunV).lerp(moonDir, m).normalize();
-      G.sun.color.setRGB(lerp(k.sun[0], 0.6, m), lerp(k.sun[1], 0.7, m), lerp(k.sun[2], 1.0, m));
-      G.sun.intensity = lerp(k.si, 0.9, m);   // moonlight: a real key light (crisp shadows, glitter path on the river)
+      if (m < 0.45) { G.sun.dir.copy(sunV); G.sun.color.setRGB(...k.sun); G.sun.intensity = k.si * grazeK * (1 - m / 0.45); }
+      else { const u = Math.min(1, (m - 0.45) / 0.4); G.sun.dir.copy(moonDir); G.sun.color.setRGB(0.6, 0.7, 1.0); G.sun.intensity = 0.9 * u; }   // moonlight: a real key light (glitter path on the river)
     }
     bounce.intensity = Math.max(0, G.sun.intensity) * 0.075 * (1 - night) * Math.min(1, Math.max(0, el / 6));
     fill.intensity = Math.max(0, G.sun.intensity) * 0.04 * (1 - night) * Math.min(1, Math.max(0, el / 6)) + 0.05 * night;   // + moonlit-sky fill so night shadows aren't crushed to black
     fill.color.setRGB(lerp(1.0, 0.62, night), lerp(0.9, 0.7, night), lerp(0.8, 0.95, night));
+    // moon shadows are soft, and so are a low sun's: its shadows stretch 10-40x along the ground, where shadow-map texels
+    // turn into jagged bright stair steps (player report: flickering patches on the Mends jetty deck at sunset)
+    if (G.sun.light?.shadow) G.sun.light.shadow.radius = 1 + 2.2 * night + 2.6 * Math.min(1, Math.max(0, (12 - el) / 10)) * (1 - night);
     syncAtmos(G);
     U.uZenith.value.fromArray(k.zen); U.uHorizon.value.fromArray(k.hor); U.uSunTint.value.fromArray(k.sun);
     U.uCloud.value[0] = cover0 * (1 - 0.8 * night);   // moonlit clouds: thin them out instead of drawing them sunlit

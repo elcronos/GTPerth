@@ -111,7 +111,7 @@ export function createSea(G, o = {}) {
   mesh.receiveShadow = true;
   mesh.name = 'sea';
   mesh.userData.noReflect = true;
-  // recentre on whatever camera renders it (main or mirrored) — waves are world-space, so no swimming
+  // recentre on whatever camera renders it (main or mirrored) - waves are world-space, so no swimming
   mesh.onBeforeRender = (r, s, cam) => { mesh.position.x = cam.position.x; mesh.position.z = cam.position.z; mesh.updateMatrixWorld(); };
 
   const uniforms = {
@@ -353,7 +353,7 @@ const SEA_REFL = /*glsl*/`
     float wsum = 0.0;
     for (int k = -4; k <= 4; k++) { float fk = float(k) * 0.5, w = exp(-fk * fk * 0.35); vec3 t = textureLod(uReflTex, clamp(ruv + vec2(seaN.x * 0.008, fk * sr), vec2(0.002), vec2(0.998)), rl + 0.6).rgb; pr += t * w; wsum += w; pm = max(pm, t); }
     pr = max(mix(pr / wsum, pm, 0.25) - 0.006, 0.0);
-    radiance = mix(radiance, min(pr, vec3(60.0)), mix(0.6, 0.88, smoothstep(40.0, 250.0, length(vSeaW - cameraPosition))));   // near water shows its own body
+    radiance = mix(radiance, min(pr, vec3(60.0)), mix(0.48, 0.86, smoothstep(40.0, 300.0, length(vSeaW - cameraPosition))));   // near water shows its own (brown) body, far water mirrors the sky
   } else {
     // no planar pass (low tier): fake the shoreline / skyline reflection as a dark band just above the horizon
     vec3 rw = reflect(-seaV, seaN);
@@ -370,7 +370,7 @@ const SEA_END = /*glsl*/`
     float fwd = pow(clamp(dot(Vd, uSeaSunDir), 0.0, 1.0), 4.0);
     float crest = clamp(vSeaP.y * 0.9 + 0.35, 0.0, 1.0);
     float sunUp = smoothstep(-0.02, 0.1, uSeaSunDir.y);
-    reflectedLight.indirectDiffuse += uSeaSunCol * vec3(0.10, 0.42, 0.50) * uSeaScatter * fwd * crest * sunUp * (1.0 - seaFoamA) * 1.5;
+    reflectedLight.indirectDiffuse += uSeaSunCol * normalize(uSeaScatter + 1e-4) * 0.6 * uSeaScatter * fwd * crest * sunUp * (1.0 - seaFoamA) * 1.5;   // crest glow in the water's own hue
     reflectedLight.directSpecular = min(reflectedLight.directSpecular, vec3(80.0));
   }
 `;

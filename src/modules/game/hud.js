@@ -105,7 +105,11 @@ export function createHUD(G, { col, footprints }) {
     }
   }
   // ---------------------------------------------------------------- simple setters
-  H.objective = (html) => { B.objective.innerHTML = html || ''; };
+  H.objective = (html) => { if ((html || '') === H._obj) return; H._obj = html || ''; B.objective.innerHTML = H._obj; B.objective.classList.remove('pop'); void B.objective.offsetWidth; if (html) B.objective.classList.add('pop'); };
+  // mission checklist (top left under the wanted stars): done steps ticked, the current one highlighted
+  H.missionCard = (title, steps, idx) => { if (!B.mcard) return; if (!title) { B.mcard.hidden = true; return; } B.mcard.hidden = false;
+    B.mcard.innerHTML = '<div class="mc-t">' + title + '</div>' + steps.map((s, i) => '<div class="mc-s ' + (i < idx ? 'done' : i === idx ? 'cur' : '') + '"><i></i>' + s + '</div>').join('');
+    if (idx >= steps.length) setTimeout(() => { B.mcard.hidden = true; }, 6000); };
   H.vprompt = (html) => { B.vprompt.innerHTML = html || ''; };
   const pv = new Vector3();
   H.prompt3d = (pos, key, text) => {
@@ -166,7 +170,7 @@ export function createHUD(G, { col, footprints }) {
     if (dmgT > 0) { dmgT -= dt; if (dmgT <= 0) B.damage.classList.remove('hit'); }
     liveTick(dt);
     if (B['p-cash']) B['p-cash'].textContent = '$' + H.cash.toLocaleString('en-AU');
-    if (B['p-wanted']) B['p-wanted'].textContent = wanted.stars ? '★'.repeat(wanted.stars) : '—';
+    if (B['p-wanted']) B['p-wanted'].textContent = wanted.stars ? '★'.repeat(wanted.stars) : 'None';
   };
   return H;
 }

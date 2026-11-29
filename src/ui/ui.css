@@ -1,4 +1,4 @@
-/* GRAND THEFT PERTH — HUD in the GTA VI visual language: thin stacked status bars with icons, a rounded-rect
+/* GRAND THEFT PERTH - HUD in the GTA VI visual language: thin stacked status bars with icons, a rounded-rect
    minimap with a pink GPS route, white condensed type with soft shadows, pink/magenta accents, fading elements. */
 :root {
   --pink: #ff3d8b; --pink2: #ff6fae; --violet: #8b5cff; --sun: #ffb347; --teal: #27e1c1; --cash: #6bd968;
@@ -139,6 +139,17 @@ html.shot .ui { display: none !important; }
 .objective { position: absolute; left: 50%; bottom: 72px; transform: translateX(-50%); max-width: 70vw; text-align: center; font: 600 22px/1.3 var(--sans); text-shadow: 0 1px 3px #000, 0 0 12px rgba(0,0,0,.5); transition: opacity .5s; }
 .objective b { color: #ffd23f; font-weight: 700; } .objective i { font-style: normal; color: #6ec2ff; } .objective u { text-decoration: none; color: var(--pink2); }
 .objective:empty { opacity: 0; }
+.objective.pop { animation: objPop .5s ease-out; }
+@keyframes objPop { from { opacity: 0; transform: translate(-50%, 8px); } to { opacity: 1; transform: translate(-50%, 0); } }
+.objective kbd { font-size: 14px; vertical-align: 3px; margin: 0 2px; }
+/* mission checklist card */
+.mcard { position: absolute; left: 22px; top: 150px; min-width: 230px; padding: 10px 14px 12px; background: rgba(8, 6, 14, .55); border-left: 3px solid #ffd23f; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+.mc-t { font: 400 22px/1 var(--display); letter-spacing: .04em; color: #ffd23f; margin-bottom: 8px; }
+.mc-s { position: relative; font: 600 14px/1.5 var(--sans); color: rgba(255,255,255,.55); padding-left: 20px; }
+.mc-s i { position: absolute; left: 2px; top: 6px; width: 10px; height: 10px; border: 2px solid rgba(255,255,255,.5); border-radius: 50%; box-sizing: border-box; }
+.mc-s.cur { color: #fff; } .mc-s.cur i { border-color: #ffd23f; background: #ffd23f; box-shadow: 0 0 10px #ffd23f; }
+.mc-s.done { color: rgba(255,255,255,.45); text-decoration: line-through; } .mc-s.done i { border-color: #6bd968; background: #6bd968; }
+body.touch .mcard { top: auto; bottom: calc(150px + env(safe-area-inset-bottom)); left: 12px; min-width: 0; padding: 6px 10px 8px; } body.touch .mc-t { font-size: 16px; } body.touch .mc-s { font-size: 12px; }
 .prompt3d { position: absolute; left: 0; top: 0; transform: translate(-50%, -100%); display: flex; align-items: center; gap: 2px; font: 800 16px var(--cond); letter-spacing: .12em; text-transform: uppercase; text-shadow: var(--shadow); white-space: nowrap; opacity: 0; transition: opacity .2s; }
 .prompt3d.on { opacity: 1; }
 .vprompt { position: absolute; left: 50%; bottom: 120px; transform: translateX(-50%); font: 800 17px var(--cond); letter-spacing: .12em; text-transform: uppercase; text-shadow: var(--shadow); }
@@ -156,6 +167,8 @@ html.shot .ui { display: none !important; }
 .big.wasted .big-title { color: #e8102f; text-shadow: 0 0 2px #000, 0 6px 40px rgba(0,0,0,.8); }
 .big.busted .big-title { color: #fff; }
 .big-sub { margin-top: 10px; font: 800 24px var(--cond); letter-spacing: .24em; text-transform: uppercase; text-shadow: var(--shadow); }
+.big.mission .big-title { color: #ffd23f; font-size: clamp(56px, 9vw, 120px); text-shadow: 0 0 2px #000, 0 6px 40px rgba(0,0,0,.7); }
+.big.mission { background: linear-gradient(0deg, transparent 30%, rgba(0,0,0,.35) 50%, transparent 70%); }
 .big.passed { background: linear-gradient(0deg, transparent 30%, rgba(0,0,0,.35) 50%, transparent 70%); }
 .damage { position: absolute; inset: 0; pointer-events: none; box-shadow: inset 0 0 160px rgba(255, 0, 40, 0); transition: box-shadow .3s; }
 .damage.hit { box-shadow: inset 0 0 170px rgba(255, 0, 40, .55); }
@@ -216,3 +229,6 @@ body.touch .loc { left: auto; right: calc(14px + env(safe-area-inset-right)); to
 .lockon i { width: 0; height: 0; border-left: 7px solid transparent; border-right: 7px solid transparent; border-top: 9px solid #ff3d8b; filter: drop-shadow(0 1px 2px rgba(0,0,0,.6)); }
 .lockon b { width: 38px; height: 4px; background: rgba(0,0,0,.5); border-radius: 2px; overflow: hidden; }
 .lockon u { display: block; height: 100%; background: #ff3d8b; text-decoration: none; }
+/* short desktop windows (laptops with the browser chrome, split screen): the checklist, objective and place name stop overlapping */
+@media (max-height: 560px) { body:not(.touch) .mcard { top: 92px; min-width: 0; padding: 6px 10px 8px; } body:not(.touch) .mc-t { font-size: 15px; } body:not(.touch) .mc-s { font-size: 12px; }
+  body:not(.touch) .objective { font-size: 16px; bottom: 36px; max-width: 50vw; } body:not(.touch) .loc { transform: scale(.68); transform-origin: bottom right; right: 16px; bottom: 16px; } }

@@ -25,7 +25,7 @@
 //   partials: freq: PARAM (base), modes: [[ratio, amp, t60], ...]   (modal metal/glass/wood resonators)
 //   crackle:  rate: PARAM (impulses per second), grain: seconds (decay of each grain), jitter of amplitude
 //   impulse:  a single-sample click (good to excite filters/combs)
-//   custom:   gen: function*(out={L,R}, i0, n, sr, rng) — write samples yourself, yield every few thousand }
+//   custom:   gen: function*(out={L,R}, i0, n, sr, rng) - write samples yourself, yield every few thousand }
 // PARAM: number | [[t,v],...] (piecewise linear) | {from, to, time, curve:'exp'|'lin'|k} | (t) => v
 // ENV {a,h,d,s,r}: a = linear attack, h = hold, d = time to fall 60 dB toward s, r = release at the end (linear)
 // FX: {type:'echo', time, fb, mix, lp} | {type:'comb', delay, fb, damp, mix} | {type:'allpass', delay, g}
@@ -69,7 +69,7 @@ export function P(spec) {
   return (t) => { const x = Math.min(1, Math.max(0, (t - delay) / time)); return from + (to - from) * Math.pow(x, k); };
 }
 
-// ADSR with an exponential decay defined by T60 (time to fall 60 dB) — the natural shape for percussive sounds.
+// ADSR with an exponential decay defined by T60 (time to fall 60 dB) - the natural shape for percussive sounds.
 export function envelope(spec, dur) {
   if (spec == null) return () => 1;
   if (typeof spec === 'number' || Array.isArray(spec) || typeof spec === 'function' || 'from' in spec) return P(spec);

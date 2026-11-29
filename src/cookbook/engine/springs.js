@@ -1,7 +1,7 @@
 // Damped springs for game feel (weapon sway/recoil, camera bob, UI motion), integrated in fixed sub-steps so they
 // behave the same at 30, 60 or 144 fps and never explode on a long frame.
 //
-//   const kick = new Spring(520, 30);          // stiffness k (1/s²), damping c (1/s)  — tested weapon spring values:
+//   const kick = new Spring(520, 30);          // stiffness k (1/s²), damping c (1/s)  - tested weapon spring values:
 //   kick.impulse(1.5);                         //   recoil z (520,30) pitch (380,26) yaw (300,22) roll (300,20)
 //   kick.update(dt); mesh.position.z = kick.x; //   sway (110,15) jump/land (140,13) bump (600,30)
 //   const sway = new Spring3(110, 15);  sway.target.set(lookX, lookY, 0); sway.update(dt); // vector version
@@ -61,5 +61,5 @@ export function dampAngle(a, b, lambda, dt) {
   return a + d * (1 - Math.exp(-lambda * dt));
 }
 
-// Quintic smootherstep (C2 continuous) — for keyframed motion (reloads, door opens, camera moves).
+// Quintic smootherstep (C2 continuous) - for keyframed motion (reloads, door opens, camera moves).
 export const smoother = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * t * (t * (t * 6 - 15) + 10));

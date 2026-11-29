@@ -146,7 +146,7 @@ export function installPCSS(opts = {}) {
   return true;
 }
 
-// Switch PCSS tap counts at runtime (recompiles every material once — do it on a menu change, not mid-fight).
+// Switch PCSS tap counts at runtime (recompiles every material once - do it on a menu change, not mid-fight).
 export function setPCSSTier(G, tier) {
   installPCSS({ tier, lightSize: pcssData[2], G });
   G.scene.traverse((o) => {

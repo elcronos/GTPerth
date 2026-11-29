@@ -1,4 +1,4 @@
-// Art direction — custom thesis "Perth golden hour, Leonida grade" (adapted from T4 desert dusk: clear coastal air
+// Art direction - custom thesis "Perth golden hour, Leonida grade" (adapted from T4 desert dusk: clear coastal air
 // instead of dust). Late November, ~19:05 AWST: the sun sets WSW over the Narrows / Kings Park (bearing ≈245°).
 // Frame: +x east, +z south → azimDeg (from +Z toward +X) = -65 for a WSW sun. Colours LINEAR. Read-only at runtime.
 export const ART = {

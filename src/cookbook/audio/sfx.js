@@ -1,6 +1,6 @@
 // Tuned SFX presets (recipes for synth.js), usable across genres. Every preset is a function
 // (rnd, variant) => recipe so variants differ (footsteps ×4, impacts ×3 ...). Loudness is set by peakDb
-// (relative mix): weapons ~-1.5, impacts ~-4, steps ~-10, UI ~-12, beds ~-8 — buses/volumes do the rest.
+// (relative mix): weapons ~-1.5, impacts ~-4, steps ~-10, UI ~-12, beds ~-8 - buses/volumes do the rest.
 //
 //   import { buildBank, PRESETS } from './sfx.js';
 //   const bank = await buildBank(mixer.ctx, { sr: 44100 });   // { rifle: [AudioBuffer, AudioBuffer], step_concrete: [x4], ... }
@@ -294,7 +294,7 @@ export async function buildBank(ctx, { sr = 44100, only = null, budgetMs = 6, on
 
 // Engine voice with an rpm parameter: two baked loops (idle-load / high-load) played together,
 // playbackRate = rpm / ENGINE_BASE_RPM (loops hold whole firing cycles, so they stay seamless at any rate),
-// gains crossfade by `load` (0 coasting .. 1 full throttle). Call set() every frame — it only schedules params.
+// gains crossfade by `load` (0 coasting .. 1 full throttle). Call set() every frame - it only schedules params.
 //   const eng = engineVoice(mixer, { follow: car });  eng.set(rpm, throttle);  eng.stop();
 export function engineVoice(mixer, { follow = null, pos = null, gain = 1, bus = 'sfx', send = 0.15 } = {}) {
   const o = { loop: true, follow, pos, bus, send, pitchJitter: 0, gain: 0 };

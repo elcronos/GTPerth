@@ -3,19 +3,19 @@
 //   import { initWeathering, patchWeathering, setWeather } from './weathering.js';
 //   initWeathering(G);                                  // shared uniforms from G.ART.surface
 //   patchWeathering(mat, { porosity: 0.9 });            // every material in the scene
-//   setWeather({ wet: 1 });                             // runtime change (e.g. rain starts) — no recompiles
+//   setWeather({ wet: 1 });                             // runtime change (e.g. rain starts) - no recompiles
 //
 // What it adds (in this order, all in world space so nothing tiles with the texture):
-//   1. macro variation  — low-frequency value/hue/roughness noise (0.1-1.7 cycles/m) + grime in crevices
-//   2. edge wear        — curvature from screen derivatives of the world normal (bevels, rounded edges) lightens
+//   1. macro variation  - low-frequency value/hue/roughness noise (0.1-1.7 cycles/m) + grime in crevices
+//   2. edge wear        - curvature from screen derivatives of the world normal (bevels, rounded edges) lightens
 //                         and polishes edges (opts.edge; good on painted metal and plastic)
-//   3. dust             — settles on up-facing faces and in crevices (baked height from normalMap alpha)
-//   4. rain wetness     — up-facing faces wet (darkened by porosity, saturated, roughness -> 0.06-0.15), vertical
+//   3. dust             - settles on up-facing faces and in crevices (baked height from normalMap alpha)
+//   4. rain wetness     - up-facing faces wet (darkened by porosity, saturated, roughness -> 0.06-0.15), vertical
 //                         streaks on walls, damp splash band within ~0.55 m of uWthGround, standing water in low
 //                         spots of the baked height, undersides stay dry
-//   5. rain beads       — 3-8 mm droplets (dome normal + gloss), faded out by fwidth before they alias
-//   6. snow             — fills crevices first, then covers up-facing faces; flattens normals
-//   7. specular AA      — Tokuyoshi-Kaplanyan normal-variance roughness widening from screen-space derivatives of
+//   5. rain beads       - 3-8 mm droplets (dome normal + gloss), faded out by fwidth before they alias
+//   6. snow             - fills crevices first, then covers up-facing faces; flattens normals
+//   7. specular AA      - Tokuyoshi-Kaplanyan normal-variance roughness widening from screen-space derivatives of
 //                         the final normal + Toksvig from the mip-averaged normal-map length. Kills moire/sparkle on
 //                         corrugation, bevels, beads. (Also available alone: patchSpecAA.)
 //
@@ -37,10 +37,10 @@ export const W = {
 };
 
 // Per-material multiplier presets (merged under explicit opts). makeMaterial picks 'ground' for ground-class surfaces.
-//   prop      — the defaults: everything on
-//   ground    — terrain / floors / roads: no dust (up-facing dust would turn the whole terrain beige; dusty ground is
+//   prop      - the defaults: everything on
+//   ground    - terrain / floors / roads: no dust (up-facing dust would turn the whole terrain beige; dusty ground is
 //               an albedo choice, not a coating), no beads (a water film, not droplets, sits on flat ground)
-//   sheltered — under a roof / indoors: no rain, no snow, light dust
+//   sheltered - under a roof / indoors: no rain, no snow, light dust
 export const WEATHER_PRESETS = {
   prop: {},
   ground: { dust: 0, beads: 0 },

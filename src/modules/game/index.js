@@ -58,13 +58,17 @@ export async function create(G, { input, world, fx, quality }) {
 
   const state = { mode: auto ? 'playing' : 'title', t: 0, deadT: 0, timeScale: 1, passedT: 0 };
   const events = {};
-  const wanted = createPolice(G, { avatars, M, BM, col, sea: world.sea, traffic, peds, fx, getPlayer: () => player, events });
+  const wanted = createPolice(G, { avatars, M, BM, col, sea: world.sea, traffic, peds, fx, getPlayer: () => player, events, isCovered: world.isCovered });
   const mission = createMission(G, { hud, getPlayer: () => player, ferry, wanted, events });
   const jobs = createJobs(G, { hud, getPlayer: () => player, traffic, peds, wanted, events });
   G.warmExtras = [...avatars.warm];
 
   // ---------------------------------------------------------------- events
-  events.onStars = (n) => { if (n > 0) audio.play('alarm', { gain: 0 }); };
+  events.onStars = (n, why) => { if (n > 0) audio.play('alarm', { gain: 0 });
+    if (why === 'heat' || why === 'rammed police' || why === 'officer down') hud.message('POLICE SCANNER', n >= 5 ? 'All units, the suspect is armed and dangerous. Tactical response authorised.' : n >= 4 ? 'Suspect is not stopping. Set up roadblocks, air support has the eye.' : 'Escalating: requesting POLAIR air support.', '📻'); };
+  events.onHeli = (on) => { if (!on) return; hud.message('POLICE SCANNER', 'POLAIR 61 airborne and en route. We have eyes in the sky.', '🚁');
+    setTimeout(() => { if (wanted.heli) hud.message('TIP', 'Chopper overhead: get under cover (shop awnings, canopies, the servo) or outrun its searchlight.', '💡'); }, 4500); };
+  events.onRoadblock = () => hud.message('POLICE SCANNER', 'Roadblock in position ahead of the suspect.', '📻');
   events.onShot = (pos, d) => audio.play('pistol', { pos: [pos.x, pos.y, pos.z], send: 0.4, gain: 0.8 });
   events.onPlayerHit = (dmg) => { if (state.mode !== 'playing') return; player.health -= dmg; state.sinceHit = 0; hud.hit(); audio.play('impact_flesh', { gain: 0.6 }); };
   events.onRam = (j) => { hud.hit(); audio.play('impact_metal', { pos: [ferry.x, 1, ferry.z], gain: Math.min(1, j / 6) }); G.emit('fx:shake', Math.min(1, j / 8)); };
@@ -74,7 +78,7 @@ export async function create(G, { input, world, fx, quality }) {
     state.passedT = 0.01;
     hud.big('passed', 'MISSION PASSED', 'THE ZOO RUN  ·  +$' + REWARD.toLocaleString('en-AU'), 6);
     hud.addCash(REWARD); audio.play('pickup', { bus: 'ui', gain: 0.8 });
-    setTimeout(() => { wanted.clear(); hud.message('SHAZ', 'Legend. Money\'s in. Grab a feed on Mends Street and lie low. Perth\'s yours.', 'S'); hud.objective('Free roam &mdash; <b>Perth</b> is yours.'); setTimeout(() => hud.objective(''), 6000); }, 2500);
+    setTimeout(() => { wanted.clear(); hud.message('SHAZ', 'Legend. Money\'s in. Grab a feed on Mends Street and lie low. Perth\'s yours.', 'S'); hud.objective('Free roam: <b>Perth</b> is yours.'); setTimeout(() => hud.objective(''), 6000); }, 2500);
   };
   events.onFail = (kind) => fail(kind === 'ferry' ? 'ferry' : kind);
   function fail(kind) {
@@ -411,9 +415,10 @@ export async function create(G, { input, world, fx, quality }) {
     if (!p3) hud.prompt3d(null);
     hud.vprompt(player.vehicle === ferry && Math.abs(ferry.speed) < 0.5 && mission.step === 'cross' ? '<kbd>W</kbd> Throttle &nbsp; <kbd>A</kbd><kbd>D</kbd> Rudder' : '');
     hud.setHull(player.vehicle === ferry ? ferry.health : null);
-    hud.setBlips([...(mission.blips || []), ...(jobs.blips || []), ...wanted.cars.map((c) => ({ x: c.x, z: c.z, kind: 'police' })), ...wanted.boats.map((b) => ({ x: b.x, z: b.z, kind: 'police' }))]);
+    hud.setBlips([...(mission.blips || []), ...(jobs.blips || []), ...wanted.cars.map((c) => ({ x: c.x, z: c.z, kind: 'police' })), ...wanted.boats.map((b) => ({ x: b.x, z: b.z, kind: 'police' })), ...(wanted.heli ? [{ x: wanted.heli.x, z: wanted.heli.z, kind: 'police' }] : [])]);
     hud.update(rawDt, { player, wanted, units: { cops: wanted.cops.length, cars: wanted.cars.length, boats: wanted.boats.length } });
     audio.update(rawDt, { wanted, player });
+    audio.setRotor?.(wanted.heli ? Math.hypot(wanted.heli.x - G.camera.position.x, wanted.heli.y - G.camera.position.y, wanted.heli.z - G.camera.position.z) : -1);
     const nearest = Math.min(...wanted.cars.map((c) => Math.hypot(c.x - player.x, c.z - player.z)), ...wanted.boats.map((b) => Math.hypot(b.x - player.x, b.z - player.z)), 999);
     audio.setSiren(wanted.stars > 0 && nearest < 200, nearest);
     // beacons flash

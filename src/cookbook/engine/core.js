@@ -99,7 +99,7 @@ export function createCore({ canvas, ART, fov = 60, near = 0.05, far = 1500 } = 
     G.frameCalls = renderer.info.render.calls; G.frameTris = renderer.info.render.triangles; // last full frame
     renderer.info.reset();
     try {
-      G.emit('preupdate', dt, G.t);   // input latch, frame timing — always before any 'update' listener
+      G.emit('preupdate', dt, G.t);   // input latch, frame timing - always before any 'update' listener
       G.emit('update', dt, G.t);
       if (G.render) G.render(); else renderer.render(scene, camera);
     } catch (err) {

@@ -201,6 +201,88 @@
   {
    "assert": "__G.game.state.mode === 'playing'",
    "msg": "Esc resumes"
+  },
+  {
+   "eval": "__G.game.player.vehicle ? (__G.game.debugWin(), 1) : 0"
+  },
+  {
+   "wait": 3000
+  },
+  {
+   "eval": "__G.game.leaveVehicle()"
+  },
+  {
+   "wait": 3000
+  },
+  {
+   "eval": "(()=>{const g=__G.game; g.teleport(-300,1452); g.wanted.clear(); g.wanted.add(3,'test'); return [g.player.x, g.player.z, !!g.player.vehicle]})()"
+  },
+  {
+   "wait": 2000
+  },
+  {
+   "assert": "!__G.game.player.vehicle && Math.hypot(__G.game.player.x+300, __G.game.player.z-1452) < 3",
+   "msg": "on foot on Mends St"
+  },
+  {
+   "waitFor": "!!__G.game.wanted.heli",
+   "timeout": 240000
+  },
+  {
+   "assert": "__G.game.wanted.stars >= 3 && !!__G.game.wanted.heli",
+   "msg": "3 stars brings the police helicopter"
+  },
+  {
+   "eval": "(()=>{const H=__G.game.wanted.heli; H.x=-300;H.z=1440;H.lx=-300;H.lz=1452;H.y=48;return 1})()"
+  },
+  {
+   "waitFor": "__G.game.wanted.heliSees === true",
+   "timeout": 240000
+  },
+  {
+   "assert": "__G.game.wanted.heliSees === true",
+   "msg": "the helicopter spots the suspect in the open"
+  },
+  {
+   "eval": "(()=>{const G=__G,H=G.game.wanted.heli; G.camLocked=true; const gy=G.game.groundY(-288,1428); window.__setCam([-288,gy+1.7,1428],[H.x,H.y,H.z]); return [H.x,H.y,H.z]})()"
+  },
+  {
+   "wait": 5000
+  },
+  {
+   "shot": "heli-overhead"
+  },
+  {
+   "eval": "(()=>{__G.camLocked=false; return 1})()"
+  },
+  {
+   "eval": "(()=>{const W=__G.world; for(let z=1440;z<1470;z+=0.5) for(let x=-330;x<-270;x+=0.5) if(W.isCovered(x,z) && !W.isCovered(x,z-30)) { window.__pt.cov=[x,z]; return [x,z]; } return null})()"
+  },
+  {
+   "assert": "!!__pt.cov",
+   "msg": "Mends St awnings register as overhead cover"
+  },
+  {
+   "eval": "__G.game.teleport(__pt.cov[0], __pt.cov[1])"
+  },
+  {
+   "waitFor": "__G.game.wanted.heliSees === false",
+   "timeout": 240000
+  },
+  {
+   "assert": "__G.game.wanted.heliSees === false",
+   "msg": "under an awning the helicopter loses sight"
+  },
+  {
+   "eval": "__G.game.wanted.clear()"
+  },
+  {
+   "waitFor": "!__G.game.wanted.heli || __G.game.wanted.heli.leaving",
+   "timeout": 240000
+  },
+  {
+   "assert": "!__G.game.wanted.heli || __G.game.wanted.heli.leaving",
+   "msg": "the helicopter breaks off once the stars are gone"
   }
  ]
 }

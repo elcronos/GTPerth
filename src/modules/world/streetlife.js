@@ -228,12 +228,13 @@ export function create(G, { mats, footprints = [], colliders = [] }) {
 
   // ---------------- shop awnings: cantilevered steel verandahs on street-facing ground floors
   const AC = 400, cells = new Map();
-  const roadNear = (x, z, r) => { for (const rd of streets) for (let i = 0; i < rd.pts.length - 1; i++) { const p = rd.pts[i], q = rd.pts[i + 1];
+  const shopStreets = [...streets, ...ROADS.filter((r) => r.street === 'Mends Street')];   // Mends St is a minor road but the main shopping strip
+  const roadNear = (x, z, r) => { for (const rd of shopStreets) for (let i = 0; i < rd.pts.length - 1; i++) { const p = rd.pts[i], q = rd.pts[i + 1];
     if (Math.min(p[0], q[0]) - r - rd.w > x || Math.max(p[0], q[0]) + r + rd.w < x || Math.min(p[1], q[1]) - r - rd.w > z || Math.max(p[1], q[1]) + r + rd.w < z) continue;
     const vx = q[0] - p[0], vz = q[1] - p[1], l2 = vx * vx + vz * vz || 1, t = Math.max(0, Math.min(1, ((x - p[0]) * vx + (z - p[1]) * vz) / l2));
     const dd = Math.hypot(p[0] + vx * t - x, p[1] + vz * t - z) - rd.w / 2; if (dd < r) return dd; } return null; };
   const looks = [{ deck: 'awnDark', fascia: 'awnDark' }, { deck: 'awnWhite', fascia: 'awnWhite' }, { deck: 'awnDark', fascia: 'awnBronze' }, { deck: 'awnWhite', fascia: 'awnDark' }];
-  let nAwn = 0;
+  let nAwn = 0; const awnings = [];
   for (const f of footprints) {
     if (!f.shop || !f.pts || f.h < 5) continue;
     const P = f.pts, look = looks[(Math.abs(Math.round(P[0][0] * 7 + P[0][1] * 3))) % looks.length];
@@ -253,6 +254,7 @@ export function create(G, { mats, footprints = [], colliders = [] }) {
       const yaw = Math.atan2(nx, nz), ay = base + 3.85;
       k.push(mx + nx * (depth / 2), ay, mz + nz * (depth / 2), yaw);
       const W = len - 0.6;
+      awnings.push({ mx, mz, nx, nz, W, depth, ay, name: f.name, g: f.g });   // named shop signs go on the fascia (mends.js)
       k.box(W, 0.2, depth, look.deck, { r: 0.02 });
       k.box(W, 0.42, 0.08, look.fascia, { at: [0, -0.02, depth / 2], r: 0.015 });
       k.box(W - 0.2, 0.03, 0.12, 'awnLed', { at: [0, -0.115, depth / 2 - 0.25] });
@@ -281,5 +283,5 @@ export function create(G, { mats, footprints = [], colliders = [] }) {
   LM.bloom = std(0xc8417a, 0.8); add(frontPlanterKit(false), L.fplant, 'fplanters'); add(frontPlanterKit(true), L.fplantF, 'fplantersF');
   G.on?.('update', () => { const c = G.camera.position, far = G.quality.tier === 'low' ? 220 : 380; for (const cg of CELLS) { const [x, z] = cg.userData.cell; cg.visible = Math.hypot(x - c.x, z - c.z) < far + CS * 0.7; } });
   if (G.params.has('dbg')) console.log('streetlife', { junctions: junctions.length, signals: sigShort.length + sigLong.length, awnings: nAwn, ...Object.fromEntries(Object.entries(L).map(([k, v]) => [k, v.length])) });
-  return { group, noReflect: NB, junctions };
+  return { group, noReflect: NB, junctions, awnings };
 }

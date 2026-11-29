@@ -244,7 +244,7 @@ export function boundaryBerm({ inner = 120, crestR = 150, outer = 420, crest = 1
 }
 
 // Flat ring at y (default slightly below ground) from r0 to r1: continues the ground under the far layers so
-// no sky shows below their feet. Give it the terrain material (atmos patched) — fog turns it into the horizon.
+// no sky shows below their feet. Give it the terrain material (atmos patched) - fog turns it into the horizon.
 export function horizonSkirt({ r0 = 300, r1 = 1600, y = -2, seg = 128, material = null } = {}) {
   const p = [], u = [], ix = [];
   for (const r of [r0, r1]) for (let i = 0; i <= seg; i++) { const a = (i / seg) * Math.PI * 2; p.push(Math.cos(a) * r, y, Math.sin(a) * r); u.push(Math.cos(a) * r, Math.sin(a) * r); }

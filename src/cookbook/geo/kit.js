@@ -1,6 +1,6 @@
 // Geometry kit: real-scale, bevelled building blocks that output indexed BufferGeometry with
 // position / normal / uv / color. UVs are METRIC everywhere (1 uv unit = 1 m) so every texture set
-// tiles at the same physical density on every prop. Every primitive bevels its edges (5-12 mm) —
+// tiles at the same physical density on every prop. Every primitive bevels its edges (5-12 mm) -
 // sharp 90° edges are the #1 "CG" tell; a bevel catches a highlight line from the sun and the env.
 //
 //   import { Kit, roundedBox, container, crate } from './geo/kit.js';
@@ -148,7 +148,7 @@ export function roundedBox(w, h, d, r = 0.008, seg = 2, step = 0.6) {
 export const box = (w, h, d, step = 1e9) => roundedBox(w, h, d, 0, 0, step);
 
 // 2D polygon (array of [x,y], any winding) + holes extruded along +Z with a small bevel
-// (default 1.4 mm — gun/hardware scale; use 3-8 mm for structural parts). Result centred on z.
+// (default 1.4 mm - gun/hardware scale; use 3-8 mm for structural parts). Result centred on z.
 export function extrudeBevel(points, { holes = [], depth = 0.05, bevel = 0.0014, bevelSeg = 2, curveSeg = 12 } = {}) {
   const sh = new Shape(points.map(([x, y]) => new Vector2(x, y)));
   for (const h of holes) sh.holes.push(new Path(h.map(([x, y]) => new Vector2(x, y))));

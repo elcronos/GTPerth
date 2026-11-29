@@ -59,7 +59,7 @@ const r = await build({
   nodePaths: [path.join(here, 'node_modules')],
 }).catch((e) => fail(e.message));
 let js = r.outputFiles[0].text;
-if (!/@license|MIT/.test(js.slice(-4000))) js += '\n/*! three.js r180 — Copyright 2010-2025 Three.js Authors — MIT License */\n';
+if (!/@license|MIT/.test(js.slice(-4000))) js += '\n/*! three.js r180 - Copyright 2010-2025 Three.js Authors - MIT License */\n';
 
 const cssPath = path.join(here, 'src/ui/ui.css');
 const fontsPath = path.join(here, 'src/ui/fonts.css');
@@ -74,7 +74,7 @@ html = html.replaceAll('{{TITLE}}', esc(title))
   .replace('/*SCRIPT*/', () => js.replace(/<\/script/gi, '<\\/script'));
 
 const blob = pkg.allowAssets ? null : html.match(/data:(image|audio|video|font|application\/(octet-stream|font|x-font))[^"'`)\s]{0,40}/i);
-if (blob) fail(`embedded binary asset found: "${blob[0]}…" — generate it procedurally instead`);
+if (blob) fail(`embedded binary asset found: "${blob[0]}…" - generate it procedurally instead`);
 mkdirSync(path.dirname(out), { recursive: true });
 writeFileSync(out, html);
 

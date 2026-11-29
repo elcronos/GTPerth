@@ -1,6 +1,31 @@
 // Tripo-generated vehicle meshes (one textured PBR mesh each). Normalised on load: bow/nose to +x, wheels/keel at
 // y = 0, scaled to the real vehicle's length/width/height, so they drop into the procedural rigs (Car, Boat).
 import { Box3, Vector3, Group, Color, Matrix4, CanvasTexture, SRGBColorSpace, MeshPhysicalMaterial, MeshStandardMaterial } from 'three';
+// The scans bake paint, glass, rubber and chrome into one texture on one material. Split them in the shader by height
+// on the body and albedo: dark texels above the beltline are glass (mirror-smooth, no paint), dark texels low down are
+// tyres / trim (matte, no clearcoat); everything else is metallic paint with a fine flake sparkle under a hard clearcoat.
+function carSurfaces(m, geo) {
+  geo.computeBoundingBox(); const bb = geo.boundingBox, y0 = bb.min.y, y1 = bb.max.y;
+  patch(m, 'car-surfaces', (sh) => {
+    sh.uniforms.uCarY = { value: [y0, y1] };
+    sh.vertexShader = 'varying vec3 vCarP;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vCarP = position;');
+    sh.fragmentShader = 'uniform vec2 uCarY; varying vec3 vCarP;\n' + sh.fragmentShader
+      .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+  float carH = clamp((vCarP.y - uCarY.x) / max(1e-4, uCarY.y - uCarY.x), 0.0, 1.0), carL = dot(diffuseColor.rgb, vec3(0.333));
+  float carGlass = smoothstep(0.5, 0.58, carH) * (1.0 - smoothstep(0.06, 0.13, carL));
+  float carRub = (1.0 - smoothstep(0.3, 0.4, carH)) * (1.0 - smoothstep(0.05, 0.12, carL));
+  float carPaint = (1.0 - carGlass) * (1.0 - carRub);
+  float carFl = fract(sin(dot(floor(vCarP * 900.0), vec3(12.9898, 78.233, 37.719))) * 43758.5453);
+  roughnessFactor = mix(roughnessFactor, 0.04, carGlass); roughnessFactor = mix(roughnessFactor, 0.88, carRub);
+  roughnessFactor = mix(roughnessFactor, 0.3 + 0.12 * carFl, carPaint);
+  diffuseColor.rgb *= mix(1.0, 0.55, carGlass);
+  diffuseColor.rgb *= 1.0 + carPaint * (smoothstep(0.93, 1.0, carFl) * 0.35);`)
+      .replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>
+  metalnessFactor = mix(metalnessFactor, 0.4, carPaint); metalnessFactor = mix(metalnessFactor, 0.0, carRub); metalnessFactor = mix(metalnessFactor, 0.2, carGlass);`)
+      .replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>
+  material.clearcoat *= 1.0 - carRub; material.clearcoatRoughness = mix(material.clearcoatRoughness, 0.02, carGlass);`);
+  });
+}
 // generated scans carry lumpy normals: relax them over the mesh (a few neighbour-average passes) so paint reads smooth
 function relaxNormals(g, passes = 3) {
   const N = g.attributes.normal, idx = g.index; if (!N || !idx) return;
@@ -49,7 +74,7 @@ export async function loadModels() {
         relaxNormals(o.geometry);
         const p = new MeshPhysicalMaterial(); MeshStandardMaterial.prototype.copy.call(p, o.material); p.defines = { STANDARD: '', PHYSICAL: '' };   // clearcoat paint over the baked albedo (Standard.copy drops the PHYSICAL define)
         p.clearcoat = n === 'bus' ? 0.4 : 0.85; p.clearcoatRoughness = 0.06; if (p.normalMap) p.normalScale.multiplyScalar(0.3);
-        p.envMapIntensity = 1.15; p.userData.noWeather = true; o.material = p; } });
+        p.envMapIntensity = 1.25; p.userData.noWeather = true; if (n !== 'bus') carSurfaces(p, o.geometry); o.material = p; } });
       if (n === 'police') root.updateMatrixWorld(true), inner.traverse((o) => { if (o.isMesh) policeLivery(o, root, S); });
       LIB[n] = { root, S };
     } catch (e) { console.warn('model', n, e); }

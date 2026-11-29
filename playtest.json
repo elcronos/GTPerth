@@ -172,8 +172,27 @@
    "wait": 3000
   },
   {
+   "assert": "__G.game.mission.step === 'evade'",
+   "msg": "berthing at Mends Street: now lose the cops"
+  },
+  {
+   "assert": "__G.game.wanted.stars >= 2",
+   "msg": "still wanted on arrival"
+  },
+  {
+   "assert": "!!document.querySelector('[data-bind=mcard]') && !document.querySelector('[data-bind=mcard]').hidden",
+   "msg": "mission checklist card is showing"
+  },
+  {
+   "eval": "__G.game.wanted.clear()"
+  },
+  {
+   "waitFor": "__G.game.mission.step === 'passed'",
+   "timeout": 240000
+  },
+  {
    "assert": "__G.game.mission.step === 'passed'",
-   "msg": "berthing at Mends Street passes the mission (WIN)"
+   "msg": "losing the cops passes the mission (WIN)"
   },
   {
    "assert": "__G.game.hud.cash >= 50000",

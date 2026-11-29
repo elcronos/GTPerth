@@ -29,7 +29,7 @@ export function createJobs(G, { hud, getPlayer, traffic, peds, wanted, events })
     } else if (kind === 'heat') {
       J.active = { kind, t: 0, stage: 'get', limit: 120, pay: 2500 };
       hud.message('SHAZ', 'Need the cops looking the other way for a bit. Make some noise, then <b>lose them</b>.', 'S');
-      hud.objective('Get <b>2 stars</b>: knock someone out, then do it again with the cops watching &mdash; or nick a cop car.');
+      hud.objective('Get <b>2 stars</b>: knock someone out, then do it again with the cops watching, or nick a cop car.');
     } else {
       const cand = peds.list.filter((q) => q.ch.state === 'ok' && q.kind !== 'idle' && q.ch.root.visible && Math.hypot(q.ch.position.x - px, q.ch.position.z - pz) > 25 && Math.hypot(q.ch.position.x - px, q.ch.position.z - pz) < 120);
       if (!cand.length) { J.wait = 10; return; }

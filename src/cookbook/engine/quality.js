@@ -99,7 +99,7 @@ export function createQuality(G, opts = {}) {
   const D = Q.dynres = { on: dynOn, p75: 0, avg: 0, over: 0, under: 0, floorWindows: 0, headroomWindows: 0, history: [] };
 
   // ---- applying scale ----
-  // G.dpr becomes min(device dpr, tier pixel cap) — "the dpr actually used" (CONTRACT). Then:
+  // G.dpr becomes min(device dpr, tier pixel cap) - "the dpr actually used" (CONTRACT). Then:
   //  - with a post pipeline (G.post set): post/pipeline.js renders at G.width*G.dpr*G.quality.scale and upscales,
   //    so we only keep the canvas at G.dpr (UI-sharp final pass);
   //  - without one: the canvas itself renders at G.dpr*scale.
@@ -245,7 +245,7 @@ export function createQuality(G, opts = {}) {
 //  1. temporarily make hidden objects visible + disable frustum culling (pooled FX, muzzle flashes, off-screen props),
 //  2. add one tiny proxy per `extras` entry (materials only used later: { material, kind:'mesh'|'instanced'|'points', geometry? }),
 //     with castShadow/receiveShadow on so the shadow permutations compile too,
-//  3. renderer.compileAsync(scene, camera) — uses KHR_parallel_shader_compile under the hood,
+//  3. renderer.compileAsync(scene, camera) - uses KHR_parallel_shader_compile under the hood,
 //  4. one real frame (G.render() = full post chain if present) with shadowMap.needsUpdate, which also compiles
 //     shadow-depth programs and post passes that compileAsync cannot see,
 //  5. poll every program's COMPLETION_STATUS_KHR (program.isReady()) until all are linked or `timeout` ms.
@@ -319,7 +319,7 @@ export function installContextGuard(G) {
     G.quality.contextLost = true; G.quality.contextLosses++;
     banner = document.createElement('div');
     banner.className = 'ui ctx-banner';
-    banner.textContent = 'Graphics device reset — restoring…';
+    banner.textContent = 'Graphics device reset. Restoring…';
     banner.style.cssText = 'position:fixed;left:50%;top:40%;transform:translateX(-50%);padding:12px 20px;background:rgba(10,12,16,.85);color:#e8e2d6;font:600 13px system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;border:1px solid rgba(255,255,255,.15);z-index:99';
     document.body.appendChild(banner);
   };

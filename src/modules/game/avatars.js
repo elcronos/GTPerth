@@ -82,7 +82,7 @@ export async function loadAvatars(G, onProgress) {
         if (t.name !== 'Bip01.position') continue;
         const v = t.values; for (let j = 0; j < v.length; j++) v[j] *= k;
         // locomotion loops still carry their forward root motion: the hips advance over a planted foot and snap back
-        // at the loop. The game moves the character itself, so remove the linear drift (keep the bob and sway) — the
+        // at the loop. The game moves the character itself, so remove the linear drift (keep the bob and sway) - the
         // stance foot then sweeps back under the body and stays put on the ground.
         if (TRANS_CLIPS.has(sn) && t.times.length > 2) {   // start/stop: keep the root path as data, play in place
           const n = t.times.length, rz = [];

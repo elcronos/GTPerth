@@ -5,7 +5,7 @@
 //   const fx = createFX(G);                          // after installAtmos(G) + createPost(G) if you use them
 //   fx.muzzle(pos, dir, 'rifle'); fx.tracer(pos, hitPoint); fx.impact(hitPoint, hitNormal, 'metal');
 //   fx.casing(ejectPos, ejectVel); fx.explosion(p, { scale: 1 }); const vent = fx.emitter({ pos, dir, kind: 'steam' });
-// All verbs take Vector3-likes ({x,y,z}) — no arrays allocated. fx.timeScale = 0 freezes everything (stills).
+// All verbs take Vector3-likes ({x,y,z}) - no arrays allocated. fx.timeScale = 0 freezes everything (stills).
 import { Vector3 } from 'three';
 import { createFxUniforms, TIER_SCALE } from './common.js';
 import { createAtlases } from './atlas.js';
@@ -51,7 +51,7 @@ export function createFX(G, opts = {}) {
   root.add(bb.mesh, st.mesh, mz.mesh, dc.mesh, cs.mesh);
   const spec = makeSpec();
   const emitters = [];
-  // soft particles: depth source (linear metres). Auto-picks G.post.targets.zHalf (previous frame — fine for
+  // soft particles: depth source (linear metres). Auto-picks G.post.targets.zHalf (previous frame - fine for
   // soft fades) unless opts.depth is given or opts.soft === false.
   let depthTex = opts.depth || null;
   const fx = {
@@ -192,7 +192,7 @@ export function createFX(G, opts = {}) {
   fx.puff = puff; fx.glow = glow;
 
   const ART = G.ART || {};
-  // ambient for particles: the sky dome average (zenith/horizon) above, ground bounce below — the same
+  // ambient for particles: the sky dome average (zenith/horizon) above, ground bounce below - the same
   // numbers the sky and env map are built from, so puffs sit in the scene instead of glowing or going black
   const sk = ART.sky || {}, zen = sk.zenith || [0.1, 0.16, 0.28], hor = sk.horizon || [0.85, 0.62, 0.45], gnd = sk.groundTint || [0.2, 0.18, 0.16];
   const skyI = ART.ambient?.skyIntensity ?? 1.6;

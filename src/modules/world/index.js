@@ -12,6 +12,7 @@ import * as Roads from './roads.js';
 import * as Towers from './towers.js';
 import * as Landmarks from './landmarks.js';
 import * as Street from './streetlife.js';
+import * as Mends from './mends.js';
 import * as Props from './props.js';
 import { heightAt, isLand, PLACES } from '../../map.js';
 
@@ -88,6 +89,16 @@ export function create(G, { mats }) {
   root.add(props.group);
   const street = Street.create(G, { mats, footprints: towers.footprints, colliders: props.colliders || (props.colliders = []) });
   root.add(street.group);
+  const mends = Mends.create(G, { awnings: street.awnings, footprints: towers.footprints, colliders: lm.colliders, lamps: lm.lamps });
+  root.add(mends.group);
+  // overhead cover (shop awnings, verandahs, canopies): a police helicopter cannot see a suspect standing under it
+  const coverGrid = new Map(), CC = 24;
+  for (const a of street.awnings || []) mends.covers.push([a.mx + a.nx * a.depth / 2, a.mz + a.nz * a.depth / 2, -a.nz, a.nx, a.W / 2, a.depth / 2]);
+  for (const c of mends.covers) { const r = Math.hypot(c[4], c[5]);
+    for (let i = Math.floor((c[0] - r) / CC); i <= Math.floor((c[0] + r) / CC); i++) for (let j = Math.floor((c[1] - r) / CC); j <= Math.floor((c[1] + r) / CC); j++) {
+      const key = i + ',' + j; if (!coverGrid.has(key)) coverGrid.set(key, []); coverGrid.get(key).push(c); } }
+  const isCovered = (x, z) => (coverGrid.get(Math.floor(x / CC) + ',' + Math.floor(z / CC)) || []).some(([cx, cz, ux, uz, hu, hv]) => {
+    const dx = x - cx, dz = z - cz; return Math.abs(dx * ux + dz * uz) < hu && Math.abs(-dx * uz + dz * ux) < hv; });
   G.scene.add(root);
 
   // Perth Water: calm river chop under a light sea breeze from the SW
@@ -95,7 +106,9 @@ export function create(G, { mats }) {
   const refl = createPlanarReflection(G, { height: 0 });
   refl.hide?.push(...(props.noReflect || []), ...(street.noReflect || [])); refl.maxFar = 2600;   // the mirror skips far bush and street clutter
   const sea = createSea(G, { refl, level: 0, far: 6500, waveOpts: { L0: 5.0, steep: 0.016, chop: 0.14, spread: 2.0, falloff: 0.86, detailSteep: 0.016, count: 8, detail: 12, seed: 11 },
-    scatter: [0.01, 0.03, 0.034], absorb: [0.72, 0.34, 0.27], foam: 0.4, envIntensity: 1.0 });
+    // Swan River: tannin-stained estuary water, tea / olive-brown in the body (blue is absorbed first), blue only where it
+    // mirrors the sky at grazing angles
+    scatter: [0.042, 0.037, 0.022], absorb: [0.5, 0.62, 0.95], foam: 0.4, envIntensity: 1.0 });
 
   // far field: the Darling Scarp to the east + suburbs (all at real-ish apparent heights, fogged by the same atmosphere)
   const far = createFarfield(G, { layers: [
@@ -124,5 +137,5 @@ export function create(G, { mats }) {
   const colliders = [...towers.footprints, ...(props.colliders || []), ...lm.colliders];
   const bounds = new Box3(new Vector3(-1400, -5, -1000), new Vector3(1400, 300, 1800));
   return { root, ground: ground.ground[0], groundMeshes: ground.ground, sea, far, roads, towers, landmarks: lm, props, colliders, bounds, facade,
-    heightAt, isLand, update() {} };
+    heightAt, isLand, isCovered, update() {} };
 }
