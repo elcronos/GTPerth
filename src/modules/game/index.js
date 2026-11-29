@@ -197,11 +197,11 @@ export async function create(G, { input, world, fx, quality }) {
   function driveInput(v) {
     const mv = input.move;
     if (v.P) { // boat
-      v.throttle = mv.y; v.steer = -mv.x;
+      v.throttle = mv.y; v.steer = mv.x;   // +steer = heading increases = turn to the right (same sign the AI drivers use)
     } else {
       v.throttle = mv.y > 0.1 ? mv.y : mv.y < -0.1 ? -1 : 0;
       v.brake = mv.y < -0.1 && v.speed > 1 ? 1 : 0;
-      v.steer = -mv.x; v.hand = input.down('jump') ? 1 : 0;
+      v.steer = mv.x; v.hand = input.down('jump') ? 1 : 0;
       if (input.pressed('horn')) { audio.horn(); peds.scare(v.x, v.z, 14, 3); }
     }
   }

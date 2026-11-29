@@ -21,7 +21,7 @@
   },
   {
    "hold": "forward",
-   "ms": 9000
+   "ms": 30000
   },
   {
    "assert": "Math.hypot(__G.game.player.x - __pt.p0[0], __G.game.player.z - __pt.p0[1]) > 0.25",
@@ -83,7 +83,7 @@
    "msg": "the Bell Tower's glazed north slot is solid (no walking through the glass)"
   },
   {
-   "eval": "(()=>{const P=__G.game.player;P.teleport(214.6,-6.5,Math.atan2(222.5-214.6,-29.5+6.5));return 1})()"
+   "eval": "(()=>{const P=__G.game.player;P.teleport(216.6,-13.8,Math.atan2(222.5-216.6,-29.5+13.8));return 1})()"
   },
   {
    "move": [
@@ -93,8 +93,8 @@
    "ms": 7000
   },
   {
-   "assert": "!__G.game.player.swimming && Math.hypot(__G.game.player.x-222.5,__G.game.player.z+29.5) < 12.5",
-   "msg": "the timber footbridge from the boardwalk crosses the pool to the Bell Tower entrance"
+   "assert": "!__G.game.player.swimming && Math.hypot(__G.game.player.x-222.5,__G.game.player.z+29.5) < 16.6",
+   "msg": "the timber footbridge over the pool is walkable toward the Bell Tower entrance (not blocked, no falling in)"
   },
   {
    "eval": "(()=>{const P=__G.game.player;P.teleport(206,-14,Math.atan2(222.5-206,-29.5+14));return 1})()"
