@@ -68,7 +68,11 @@ function bellTower(k, cols) {
   k.pop();
   // the Barrack Square boardwalk the footbridge lands on (OSM wooden footways), with the angled steel pergolas along it
   { const deck = (a, b, w, perg) => { const L = Math.hypot(b[0] - a[0], b[1] - a[1]), ry = Math.atan2(b[0] - a[0], b[1] - a[1]); k.push((a[0] + b[0]) / 2, heightAt((a[0] + b[0]) / 2, (a[1] + b[1]) / 2), (a[1] + b[1]) / 2, ry);
-      k.box(w, 0.12, L + Math.min(w * 0.5, 2), 'timberDeck', { at: [0, 0.08, 0], r: 0.01 });
+      // 140 mm hardwood boards running the length of the walk on a dark substructure (6 mm shadow gaps), each board
+      // a slightly different weathered grey-brown
+      const Lb = L + Math.min(w * 0.5, 2); k.box(w, 0.1, Lb, 'granite', { at: [0, -0.02, 0], r: 0.005, step: 1e9 });   // boards sit almost flush (feet stay on top)
+      for (let bx2 = -w / 2 + 0.073, bi = 0; bx2 < w / 2 - 0.07; bx2 += 0.146, bi++) { const v = 0.86 + 0.28 * (((bi * 7919) % 97) / 97), c = new Color(0x7c7266).multiplyScalar(v);
+        k.box(0.14, 0.04, Lb, 'deckBoard', { at: [bx2, 0.045, 0], r: 0, step: 1e9, color: c.getHex(), occ: false }); }
       // slender raked steel shade frames along the outer edge of the boardwalk (grey steel; the red in photos is event lighting), one every 6 m
       if (perg) for (const pg of [-1, 1]) {
         for (let d = -L / 2 + 3; d < L / 2 - 2; d += 5.0) {   // portal frames leaning out over each edge, rafter sloping back over the walk
@@ -111,7 +115,8 @@ function bellTower(k, cols) {
   // copper sails
   for (const az of [Math.PI / 2, -Math.PI / 2]) {
     const south = -Math.sign(az);
-    for (const [Ht, dc, hw0, off] of [[36, 0, 1.0, 0], [31.5, 0.42 * south, 0.8, 0.3], [27.5, -0.42 * south, 0.8, 0.3]]) {
+    const hs = az > 0 ? 1.12 : 0.9;   // the two shells are not twins: one sail group stands clearly taller (photo from Riverside Drive)
+    for (const [Ht, dc, hw0, off] of [[36 * hs, 0, 1.2, 0], [31.5 * hs, 0.42 * south, 0.95, 0.3], [27.5 * hs, -0.42 * south, 0.95, 0.3]]) {   // wide blades: the shells read as one bell from the boardwalk
       // egg profile: r 7.6 at the plaza, widest (8.9) ~6 m up, ogive onto the glass at the tip
       const rr = (h) => { const u = Math.min(1, h / Ht); const ogive = Math.pow(Math.cos(u * Math.PI / 2), 0.8); return R(h) + 0.5 + 0.9 * Math.pow(Math.min(1, h / Ht), 1.5) + off + (8.4 - R(0)) * ogive * (0.86 + 0.42 * Math.sin(Math.min(1, u * 3.2) * Math.PI / 2) * (1 - u * 0.6)); };
       const hw = (h) => hw0 * Math.pow(Math.max(0, 1 - Math.pow(h / Ht, 2.2)), 0.6) + 0.012;
@@ -152,7 +157,7 @@ function ritzEntrance(k, cols, lamps) {
     const q = [[s * (CW / 2 + 0.1), -0.25], [s * (CW / 2 + 2.7), -0.25], [s * (CW / 2 + 2.7), 0.65], [s * (CW / 2 + 0.1), 0.65]].map(([u, v]) => W(u, v)); cols.push({ poly: q }); }
   // planters: big dark bowls with clipped olive balls, either side of the doors and at the canopy corners
   for (const [px, pz, r] of [[-5.2, 1.6, 0.9], [5.2, 1.6, 0.9], [-CW / 2 - 1.6, CD - 0.2, 1.3], [CW / 2 + 1.6, CD - 0.2, 1.3]]) {
-    k.cyl(r, 0.9, 'granite', { at: [px, 0.45, pz], seg: 20 }); k.add(lathe([[0, 0], [r * 0.85, 0.35], [r * 0.95, 0.9], [r * 0.7, 1.5], [0, 1.75]], { seg: 22 }), 'hedge', { at: [px, 0.85, pz] });
+    k.cyl(r, 0.9, 'granite', { at: [px, 0.45, pz], seg: 20 }); k.add(lathe(Array.from({ length: 15 }, (_, i) => { const a = -Math.PI / 2 + (Math.PI * i) / 14; return [Math.max(0, Math.cos(a)) * r * 0.92, 0.86 + Math.sin(a) * 0.86]; }), { seg: 32, crease: 80 }), 'hedge', { at: [px, 0.85, pz] });   // clipped topiary ball
     const [wx, wz] = W(px, pz); cols.push({ circle: [wx, wz, r + 0.05] }); }
   // valet podium + bollards along the kerb
   k.box(0.7, 1.1, 0.5, 'timber', { at: [CW / 2 - 3.2, 0.55, 2.6] }); k.box(0.78, 0.04, 0.58, 'steel', { at: [CW / 2 - 3.2, 1.12, 2.6], color: bronze });
@@ -876,10 +881,15 @@ export function create(G, { mats }) {
     for (let y = 0; y < 128; y += 8) for (let x = 0; x < 128; x += 8) { const r = 1.2 + 2.2 * (0.5 + 0.5 * Math.sin((x + y * 0.6) * 0.07)); g.beginPath(); g.arc(x + 4 + (y % 16 ? 4 : 0), y + 4, r, 0, Math.PI * 2); g.fill(); }
     const t = new CanvasTexture(c); t.colorSpace = SRGBColorSpace; t.wrapS = t.wrapT = RepeatWrapping; t.repeat.set(0.8, 0.8); return t; })();
   const etfe = new MeshStandardMaterial({ map: dots, color: 0xffffff, roughness: 0.3, metalness: 0, transparent: true, opacity: 0.8, side: DoubleSide, depthWrite: false, vertexColors: true });
-  const lobby = new MeshStandardMaterial({ color: 0x3a2a1c, emissive: new Color(1.0, 0.78, 0.52), emissiveIntensity: 0.85, roughness: 0.6 });
-  (G.nightMats ||= []).push({ mat: lobby, day: 0.85, night: 1.6 });
+  const lobby = new MeshStandardMaterial({ color: 0x3a2a1c, emissive: new Color(1.0, 0.78, 0.52), emissiveIntensity: 1.4, roughness: 0.6 });
+  (G.nightMats ||= []).push({ mat: lobby, day: 1.4, night: 2.4 });
+  // clipped box / olive topiary: fine leaf-scale mottling so the balls read as foliage, not plastic
+  patch(mats.hedge, 'hedge-leaf', (sh) => { ensureWorldVaryings(sh); sh.fragmentShader = sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+  { vec3 q = floor(vWthPos * 22.0); float n = fract(sin(dot(q, vec3(12.99, 78.23, 37.71))) * 43758.5); vec3 q2 = floor(vWthPos * 6.0); float n2 = fract(sin(dot(q2, vec3(7.1, 31.7, 19.3))) * 917.3);
+    diffuseColor.rgb *= (0.62 + 0.55 * n) * (0.85 + 0.3 * n2) * vec3(1.0, 1.06, 0.92); }`); });
+  const deckBoard = new MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.9, metalness: 0, envMapIntensity: 0.5 });
   const poolWater = new MeshStandardMaterial({ color: 0x0f2a33, roughness: 0.12, metalness: 0.1, envMapIntensity: 0.6 });
-  const group = k.build({ ...mats, lantern, winWarm, spandaWhite, etfe, lobby, poolWater });
+  const group = k.build({ ...mats, lantern, winWarm, spandaWhite, etfe, lobby, poolWater, deckBoard });
   km.bakeAO({ radius: 0.6, samples: 8, strength: 0.6, ground: 2.8 });
   // Connect South canopies: satin-painted folded plate (Dulux Weathermax), perforated plate (alpha-tested hole grid, the holes
   // also cut the shadow), black crocheted yarn; the canopies are floodlit from below at night

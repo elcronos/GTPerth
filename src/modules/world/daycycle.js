@@ -110,7 +110,7 @@ export function createDayCycle(G, { sky, env, shadows }) {
       G.sun.intensity = lerp(k.si, 0.9, m);   // moonlight: a real key light (crisp shadows, glitter path on the river)
     }
     bounce.intensity = Math.max(0, G.sun.intensity) * 0.075 * (1 - night) * Math.min(1, Math.max(0, el / 6));
-    fill.intensity = Math.max(0, G.sun.intensity) * 0.028 * (1 - night) * Math.min(1, Math.max(0, el / 6)) + 0.05 * night;   // + moonlit-sky fill so night shadows aren't crushed to black
+    fill.intensity = Math.max(0, G.sun.intensity) * 0.04 * (1 - night) * Math.min(1, Math.max(0, el / 6)) + 0.05 * night;   // + moonlit-sky fill so night shadows aren't crushed to black
     fill.color.setRGB(lerp(1.0, 0.62, night), lerp(0.9, 0.7, night), lerp(0.8, 0.95, night));
     syncAtmos(G);
     U.uZenith.value.fromArray(k.zen); U.uHorizon.value.fromArray(k.hor); U.uSunTint.value.fromArray(k.sun);

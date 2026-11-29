@@ -49,8 +49,12 @@ export async function create(G, { input, world, fx, quality }) {
           const x = mx + tz * off, z = mz - tx * off; if (!isLand(x, z) || parked.some((p) => Math.hypot(p[0] - x, p[1] - z) < (hiP ? 10 : 30))) continue;
           parked.push([x, z, Math.atan2(tz, tx)]); got++; } } } }
   // static kerbside rows in the CBD (instanced, no physics)
+  // the Ritz-Carlton drop-off: a black sedan and a black SUV waiting under the porte-cochere
+  const ritzCars = (() => { const [rx, rz] = PLACES.ritzDoor, Y = PLACES.ritzYaw, cy = Math.cos(Y), sy = Math.sin(Y), W = (lx, lz) => [rx + lx * cy + lz * sy, rz - lx * sy + lz * cy], h = Math.atan2(-sy, cy);
+    return [[...W(-3.4, 5.3), h, 'sedan', 1], [...W(3.9, 5.5), h, 'suv', 1]]; })();
   const parkedRows = G.quality.tier === 'low' ? null : createParkedRows(G, M, { fill: 0.7, step: 6.6 });   // phones keep the physics-car handful only
   for (const [x, z, h] of parked) { const c = traffic.spawnAt(['sedan', 'ute', 'suv', 'hatch'][(Math.random() * 4) | 0], x, z, h, CAR_COLORS[(Math.random() * CAR_COLORS.length) | 0]); c.parked = true; }
+  for (const [x, z, h, kind, ci] of ritzCars) { const c = traffic.spawnAt(kind, x, z, h, CAR_COLORS[ci]); c.parked = true; c.keep = true; }   // solid, stealable, never despawned
 
   const state = { mode: auto ? 'playing' : 'title', t: 0, deadT: 0, timeScale: 1, passedT: 0 };
   const events = {};

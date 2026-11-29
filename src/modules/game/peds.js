@@ -71,13 +71,13 @@ export function createPeds(G, { avatars, col }) {
   const R = () => Math.random();
   const busy = G.quality.tier === 'high' || G.quality.tier === 'ultra';
   VIS_R = busy ? 220 : 140; SHADOW_R = busy ? 35 : 25;   // lived-in promenade on desktop; phones keep the light crowd
-  for (let i = 0; i < (busy ? 30 : 10); i++) { const L = LOOPS.eq, w = L[Math.floor(R() * L.length)]; add(R() < 0.4 ? 'stroll' : 'walk', w[0] + (R() - 0.5) * 4, w[1] + (R() - 0.5) * 4, 'eq'); }
+  for (let i = 0; i < (busy ? 38 : 10); i++) { const L = LOOPS.eq, w = L[Math.floor(R() * L.length)]; add(R() < 0.4 ? 'stroll' : 'walk', w[0] + (R() - 0.5) * 4, w[1] + (R() - 0.5) * 4, 'eq'); }
   for (let i = 0; i < (busy ? 8 : 4); i++) { const L = LOOPS.landing, w = L[Math.floor(R() * L.length)]; add('stroll', w[0], w[1], 'landing'); }
   for (let i = 0; i < 3; i++) { const L = LOOPS.west, w = L[Math.floor(R() * L.length)]; add('jog', w[0], w[1], 'west', { avatar: i % 2 ? 'Sports_Male_04' : 'Sports_Female_02' }); }
   for (let i = 0; i < (busy ? 24 : 6); i++) { const L = LOOPS.sgt, w = L[Math.floor(R() * L.length)]; add(R() < 0.3 ? 'stroll' : 'walk', w[0], w[1], 'sgt').ch.root.userData.noReflect = true; }   // CBD walkers never reach the river mirror
   if (CBD_LOOPS.length) for (let i = 0; i < (busy ? 40 : 10); i++) { const L = CBD_LOOPS[Math.floor(R() * CBD_LOOPS.length)], w = L[Math.floor(R() * L.length)]; add(R() < 0.25 ? 'stroll' : 'walk', w[0], w[1], 'cbd', { path: L }).ch.root.userData.noReflect = true; }
-  for (let i = 0; i < (busy ? 7 : 4); i++) { const L = LOOPS.barrack, w = L[Math.floor(R() * L.length)]; add('walk', w[0], w[1], 'barrack'); }
-  for (let i = 0; i < 7; i++) { const L = LOOPS.south, w = L[Math.floor(R() * L.length)]; add(R() < 0.5 ? 'stroll' : 'walk', w[0], w[1], 'south'); }
+  for (let i = 0; i < (busy ? 14 : 5); i++) { const L = LOOPS.barrack, w = L[Math.floor(R() * L.length)]; add('walk', w[0], w[1], 'barrack'); }
+  for (let i = 0; i < (busy ? 11 : 6); i++) { const L = LOOPS.south, w = L[Math.floor(R() * L.length)]; add(R() < 0.5 ? 'stroll' : 'walk', w[0], w[1], 'south'); }
   IDLE_SPOTS.forEach(([x, z, yaw], i) => { if (!busy && i >= 16) return; const g = ['photo', 'phone', 'look', null][i % 4]; add('idle', x, z, null, { yaw, gesture: g, avatar: g === 'photo' ? FEMALE[(i % 4) + 1] : g === 'phone' ? MALE[(i % 5)] : undefined }); });
 
   const S = { list, onHit: null, onFlee: null };

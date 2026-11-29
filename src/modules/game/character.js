@@ -218,11 +218,13 @@ export class Character {
         const wl = f.t < 0.35 ? Math.sin(f.t / 0.35 * Math.PI) : 0;
         if (B.Bip01_Head) { B.Bip01_Head.rotateZ(0.55 * wl); B.Bip01_Neck?.rotateZ(0.3 * wl); }
         // arms fly up and out while falling, slap down on impact
-        if (!f.landed) for (const [sd, sg] of [['L', 1], ['R', -1]]) { const U = B[`Bip01_${sd}_UpperArm`], Fo = B[`Bip01_${sd}_Forearm`]; const a = Math.min(1, f.t / 0.25);
+        if (!f.landed) for (const [sd, sg] of [['L', -1], ['R', 1]]) { const U = B[`Bip01_${sd}_UpperArm`], Fo = B[`Bip01_${sd}_Forearm`]; const a = Math.min(1, f.t / 0.25);
           U && (U.rotateZ(0.9 * a), U.rotateY(sg * 0.5 * a)); Fo && Fo.rotateY(-sg * 0.6 * a); }
         // down and hurt: chest heaves, one knee slowly draws up
         if (f.landed && f.bounceT > 0.6 && !f.dead) { const h = Math.min(1, (f.bounceT - 0.6) / 1.2), br = Math.sin(this.G.t * 5.2) * 0.04;
-          B.Bip01_Spine2?.rotateZ(br); const T = B[`Bip01_${f.knee}_Thigh`], C = B[`Bip01_${f.knee}_Calf`]; T && T.rotateZ(0.75 * h); C && C.rotateZ(-1.25 * h); }
+          B.Bip01_Spine2?.rotateZ(br); const T = B[`Bip01_${f.knee}_Thigh`], C = B[`Bip01_${f.knee}_Calf`]; T && T.rotateZ(0.75 * h); C && C.rotateZ(-1.25 * h);
+          B.Bip01_Head?.rotateY(0.55 * h * f.side); B.Bip01_Spine1?.rotateY(0.18 * h * f.side);   // head rolls to one side, shoulders twist off the ground
+          const Fa = B[`Bip01_${f.knee === 'L' ? 'R' : 'L'}_Forearm`]; Fa && Fa.rotateY((f.knee === 'L' ? 0.9 : -0.9) * h); }
         if (f.dead && f.landed) B.Bip01_Spine2?.rotateZ(0); }
       if (kk < 0.8) for (const sd of ['L', 'R']) { const T = this.bones[`Bip01_${sd}_Thigh`], C = this.bones[`Bip01_${sd}_Calf`]; T && T.rotateZ(0.7 * buckle * (1 - kk)); C && C.rotateZ(-1.1 * buckle * (1 - kk)); }
       this.downT += dt;
@@ -233,7 +235,8 @@ export class Character {
     if (k <= 0) return;
     const B = this.bones, s = this.fall ? this.fall.side : 1;
     const rot = (n, x, y, z, kk = k) => { const b = B[n]; if (!b) return; _e.set(x * kk, y * kk, z * kk); _q.setFromEuler(_e); b.quaternion.multiply(_q); };
-    rot('Bip01_L_UpperArm', 0, -0.55 * s, 0.4, ka); rot('Bip01_R_UpperArm', 0, 0.55 * s, -0.4, ka);
+    const aY = -1, aZ = 1, aM = 1;   // arms flung out to the sides, hands on the ground ~0.6 m from the body (probed: tools/qa/probe.mjs)
+    rot('Bip01_L_UpperArm', 0, 0.55 * aY * aM, 0.4 * aZ * aM, ka); rot('Bip01_R_UpperArm', 0, -0.55 * aY * aM, -0.4 * aZ * aM, ka);
     rot('Bip01_L_Forearm', 0, -0.6, 0, ka); rot('Bip01_R_Forearm', 0, 0.6, 0, ka);
     // legs lie nearly straight (local z is hip / knee flexion on the Biped rig: a big z sends a leg up in the air)
     rot('Bip01_L_Thigh', 0.22, 0, 0.12); rot('Bip01_R_Thigh', -0.14, 0, 0.04);
@@ -292,13 +295,13 @@ export class Character {
       const dir = _a.copy(fwd); if (this.aimAt) { dir.subVectors(this.aimAt, Sh); dir.y = MathUtils.clamp(dir.y / Math.max(1, Math.hypot(dir.x, dir.z)), -0.5, 0.5) * Math.hypot(dir.x, dir.z); dir.normalize(); }
       worldRot(B.Bip01_Spine1, right, -0.06 * k); worldRot(B.Bip01_Spine2, right, 0.06 * k * this.aimKick);
       worldRot(B.Bip01_Spine1, UP, -0.18 * k);   // blade the body
-      const grip = _T.copy(Sh).addScaledVector(dir, 0.5).addScaledVector(right, -0.13).addScaledVector(UP, 0.06 + 0.07 * this.aimKick).addScaledVector(dir, -0.06 * this.aimKick);
+      const grip = _T.copy(Sh).addScaledVector(dir, 0.46).addScaledVector(right, -0.16).addScaledVector(UP, 0.17 + 0.07 * this.aimKick).addScaledVector(dir, -0.06 * this.aimKick);   // isosceles grip at eye level
       armIK(B, 'R', grip, k, _p.copy(UP).multiplyScalar(-1).addScaledVector(right, 0.5));
       const sup = _T2.copy(grip).addScaledVector(right, 0.05).addScaledVector(UP, -0.04).addScaledVector(dir, -0.03);
       armIK(B, 'L', sup, k, _p.copy(UP).multiplyScalar(-1).addScaledVector(right, -0.6));
       fist(B, 'R', k); fist(B, 'L', k * 0.6);
       for (const sd of ['L', 'R']) { worldRot(B[`Bip01_${sd}_Thigh`], right, 0.12 * k); worldRot(B[`Bip01_${sd}_Calf`], right, -0.22 * k); }
-      if (B.Bip01_Head) worldRot(B.Bip01_Head, right, 0.08 * k);
+      if (B.Bip01_Head) worldRot(B.Bip01_Head, right, 0.14 * k);   // head down onto the sights
       return;
     }
     // reaching out to grab (an officer making an arrest, a carjacker pulling a driver out)
@@ -331,24 +334,30 @@ export class Character {
       worldRot(B[`Bip01_${rear}_Thigh`], right, -0.16 * e); worldRot(B[`Bip01_${rear}_Foot`], right, 0.35 * e);
       worldRot(B[`Bip01_${lead}_Thigh`], right, 0.2 * e); worldRot(B[`Bip01_${lead}_Calf`], right, -0.32 * e);
       if (B.Bip01_Head) worldRot(B.Bip01_Head, UP, -tw * 0.35);
-      if (this.atk.kind === 'uppercut') { const dip = Math.min(1, wind) * (1 - e); this.body.position.y -= 0.09 * dip - 0.03 * e; this.body.updateMatrixWorld(true);
-        for (const sd of ['L', 'R']) { worldRot(B[`Bip01_${sd}_Thigh`], right, 0.4 * dip); worldRot(B[`Bip01_${sd}_Calf`], right, -0.7 * dip); } worldRot(B.Bip01_Spine1, right, 0.15 * dip - 0.12 * e); }
+      if (this.atk.kind === 'uppercut') { const dip = Math.min(1, wind) * (1 - e); worldRot(B.Bip01_Spine1, UP, -sgn * 0.3 * dip); this.body.position.y -= 0.07 * dip; this.body.updateMatrixWorld(true);
+        for (const sd of ['L', 'R']) { worldRot(B[`Bip01_${sd}_Thigh`], right, 0.22 * dip); worldRot(B[`Bip01_${sd}_Calf`], right, -0.4 * dip); worldRot(B[`Bip01_${sd}_Foot`], right, 0.18 * dip); } worldRot(B.Bip01_Spine1, right, 0.15 * dip - 0.2 * e); worldRot(B.Bip01_Spine2, UP, sgn * 0.25 * e); }   // drive up and through: chest lifts and turns over the punch
     }
     for (const [sd, sg] of [['L', -1], ['R', 1]]) {
       const S = bonePos(B[`Bip01_${sd}_UpperArm`], _S);
       // guard: fist in front of the chin, elbow tucked down
-      const guard = _G.copy(S).addScaledVector(fwd, 0.30).addScaledVector(UP, 0.05).addScaledVector(right, -sg * 0.14);
+      const guard = _G.copy(S).addScaledVector(fwd, 0.28).addScaledVector(UP, 0.09).addScaledVector(right, -sg * 0.07);   // fists either side of the chin, not clasped
       let T = guard, w = g;
       if (this.atk && sd === side) {
         const tgt = this.atk.target?.();
         const strike = tgt ? _T.copy(tgt).addScaledVector(fwd, -0.08).addScaledVector(UP, -0.06) : _T.copy(S).addScaledVector(fwd, 0.62).addScaledVector(right, -sg * 0.12).addScaledVector(UP, 0.03);
         if (this.atk.kind === 'hook') strike.addScaledVector(right, sg * 0.08);
-        if (this.atk.kind === 'uppercut') { const low = _T3.copy(S).addScaledVector(fwd, 0.28).addScaledVector(UP, -0.3).addScaledVector(right, -sg * 0.06); const u = Math.max(0, atkE); strike.lerpVectors(low, strike, Math.min(1, u * 1.15)); strike.addScaledVector(UP, -0.04); }
+        if (this.atk.kind === 'uppercut') {   // short and vertical: the fist drops to the hip, then drives straight up the centre line to chin height, elbow under the fist
+          const top = tgt ? _T4.copy(tgt).addScaledVector(fwd, -0.12).addScaledVector(UP, -0.1) : _T4.copy(S).addScaledVector(fwd, 0.3).addScaledVector(UP, 0.16).addScaledVector(right, -sg * 0.17);
+          const low = _T3.copy(S).addScaledVector(fwd, 0.16).addScaledVector(UP, -0.38).addScaledVector(right, -sg * 0.05);
+          const u = Math.max(0, atkE); strike.lerpVectors(low, top, Math.min(1, u * 1.1)); }
         const dS = _d2.subVectors(strike, S); const reach = 0.6; if (dS.length() > reach) strike.copy(S).addScaledVector(dS.normalize(), reach);
         T = _T2.copy(guard).lerp(strike, Math.max(0, atkE)); if (atkE < 0) T.addScaledVector(fwd, 0.08 * atkE);
+        if (this.atk.kind === 'uppercut' && atkE < 0.2) { const lw = atkE < 0 ? Math.min(1, -atkE * 4) : 1 - atkE / 0.2;   // wind-up: the rear fist drops to the hip first
+          T.lerp(_T3.copy(S).addScaledVector(fwd, 0.1).addScaledVector(UP, -0.42).addScaledVector(right, sg * 0.02), lw); }
         w = 1;
       }
-      const pole = _p.copy(UP).multiplyScalar(-1).addScaledVector(right, sg * (this.atk?.kind === 'hook' && sd === side ? 1.4 : 0.35)).addScaledVector(fwd, this.atk?.kind === 'uppercut' && sd === side ? 0.5 : -0.15);
+      const upc = this.atk?.kind === 'uppercut' && sd === side;
+      const pole = upc ? _p.copy(UP).multiplyScalar(-1).addScaledVector(fwd, 0.15).addScaledVector(right, sg * 0.1) : _p.copy(UP).multiplyScalar(-1).addScaledVector(right, sg * (this.atk?.kind === 'hook' && sd === side ? 1.4 : 0.35)).addScaledVector(fwd, -0.15);
       armIK(B, sd, T, w, pole);
       fist(B, sd, w);
     }
@@ -366,7 +375,7 @@ function rootAt(rz, t) { for (let i = 2; i < rz.length; i += 2) if (rz[i] >= t) 
 // rotate the body about the hips (not the feet): keep the pelvis at height h above the root
 const _pp = new Vector3();
 function pelvisPivot(body, h) { _pp.set(0, 0.95, 0).applyQuaternion(body.quaternion); body.position.set(-_pp.x, h - _pp.y, -_pp.z); }
-const _T3 = new Vector3(), _S2b = new Vector3();
+const _T3 = new Vector3(), _T4 = new Vector3(), _S2b = new Vector3();
 const UP = new Vector3(0, 1, 0), _f = new Vector3(), _r = new Vector3(), _a = new Vector3(), _p = new Vector3(), _S = new Vector3(), _T = new Vector3(), _T2 = new Vector3(), _G = new Vector3(), _d2 = new Vector3();
 const _E2 = new Vector3(), _H2 = new Vector3(), _dir = new Vector3(), _n = new Vector3(), _from = new Vector3(), _to = new Vector3(), _qa = new Quaternion(), _qw = new Quaternion(), _qp = new Quaternion();
 function bonePos(b, out) { return b.getWorldPosition(out); }

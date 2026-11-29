@@ -240,7 +240,11 @@ export function create(G, { mats, roads, footprints = [], lamps = [] }) {
   // peppermints. The palm slots above are re-used for those species.
   const pepper = treeGeo({ seed: 21, height: 9, trunkR: 0.3, branches: 12, leafSize: 1.45, density: 1.25, lean: 1.8, fill: 3, tipCards: 16, droop: 0.55 });   // broad, low, weeping, open (sky through the crown)
   const pepM = leafMat(euTex, 0x6c765c); const pepB = barkMat(); pepB.color.set(0x7a6a58);
-  group.add(scatter(G, { parts: [{ geo: pepper.trunk, material: pepB }, { geo: pepper.leaves, material: pepM }], points: eqPalms, heightAt, scale: [0.8, 1.2], scaleY: [0.85, 1.1], tint: { color: 0xffffff, l: 0.12, h: 0.03 }, fade: lo ? [160, 240] : [500, 700], cell: 400, seed: 7, tiered: false, sway: { amp: 0.07, freq: 0.7, height: 8, flutter: 0.5 } }).group);
+  // every third slot around the inlet is a white-trunked gum instead (EQ's native planting mixes peppermints and eucalypts)
+  { const gum = []; const pep = []; for (let i = 0; i < eqPalms.length; i += 2) ((i / 2) % 3 === 1 ? gum : pep).push(eqPalms[i], eqPalms[i + 1]); eqPalms.length = 0; eqPalms.push(...pep);
+    const gB = barkMat(); gB.color.set(0xd8d2c4); const gL = leafMat(euTex, 0x8a9478);
+    group.add(scatter(G, { parts: [{ geo: euc.trunk, material: gB }, { geo: euc.leaves, material: gL }], points: gum, heightAt, scale: [0.75, 1.0], tint: { color: 0xffffff, l: 0.12, h: 0.03 }, fade: lo ? [160, 240] : [500, 700], cell: 400, seed: 71, tiered: false, sway: { amp: 0.05, freq: 0.8, height: 12 } }).group); }
+  group.add(scatter(G, { parts: [{ geo: pepper.trunk, material: pepB }, { geo: pepper.leaves, material: pepM }], points: eqPalms, heightAt, scale: [0.95, 1.4], scaleY: [0.9, 1.2], tint: { color: 0xffffff, l: 0.12, h: 0.03 }, fade: lo ? [160, 240] : [500, 700], cell: 400, seed: 7, tiered: false, sway: { amp: 0.07, freq: 0.7, height: 8, flutter: 0.5 } }).group);
   { const mends = [], esp = [], river = [];
     for (let i = 0; i < palmPts.length; i += 2) { const x = palmPts[i], z = palmPts[i + 1]; (z > 1000 ? (Math.hypot(x - mendsW(15, 4)[0], z - mendsW(15, 4)[1]) < 140 ? mends : esp) : river).push(x, z); }
     const pbM = barkMat(), pmM = leafMat(leafTex, 0x868c80), ebR = barkMat(), emR = leafMat(euTex, 0x8e9486), pepB2 = barkMat(), pepM2 = leafMat(euTex, 0x6c765c); ebR.color.set(0xa89c88); pepB2.color.set(0x7a6a58);

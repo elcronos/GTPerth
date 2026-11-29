@@ -272,7 +272,7 @@ const RITZ_OUTLINE = [[251.0, -135.1], [226.6, -81.2], [190.3, -97.5], [176.3, -
 const OSM_FIX = {
   // Ritz-Carlton: highly reflective dark glass (reads deep sky-blue from the river, bronze at sunset) on a podium of dark
   // bronze framing with timber screens (photo: Commons 'Ritz-Carlton Perth from the river')
-  w843411863: (b) => (b.h ? { h: 103, fh: 3.65, pw: 1.3, style: 'curtain', glass: [0.11, 0.14, 0.2], frame: [0.2, 0.2, 0.22] } : { style: 'punched', frame: [0.2, 0.15, 0.11], glass: GL.dark, pw: 3.2, fh: 4.4 }),
+  w843411863: (b) => (b.h ? { h: 103, fh: 3.65, pw: 1.3, style: 'curtain', glass: [0.11, 0.14, 0.2], frame: [0.2, 0.2, 0.22] } : { style: 'fins', frame: [0.05, 0.036, 0.026], glass: GL.bronze, pw: 1.2, fh: 4.4 }),
   w1122262507: (b) => (b.h ? { h: 93, fh: 3.3, pw: 1.3, style: 'curtain', glass: [0.12, 0.15, 0.2], frame: [0.22, 0.22, 0.24] } : { style: 'punched', frame: SANDSTONE, glass: GL.dark, pw: 5.5, fh: 4.2 }),
   w1134731944: () => ({ style: 'curtain', glass: [0.10, 0.14, 0.19], frame: [0.46, 0.48, 0.50], pw: 1.5, fh: 4.4 }),
   w1134731945: () => ({ h: 15, style: 'punched', frame: [0.58, 0.56, 0.52], glass: GL.dark, pw: 3.0, fh: 4.6 }),
@@ -340,7 +340,7 @@ export function osmBuildings(rng) {
     if (nm) { style = nm[1].style || style; frame = nm[1].frame || frame; glass = nm[1].glass || glass; if (nm[1].mast && h >= (tallest.get(b.g) || 0) - 0.1) mast = nm[1].mast; }
     const col = osmColour(b.col); if (col) frame = col;
     const fx = OSM_FIX[b.g]?.(b); let name = b.n || 'osm';
-    if ((/Ritz-Carlton/.test(b.n || '') || inPoly(cx, cz, RITZ_OUTLINE)) && h < 30) { style = 'punched'; frame = [0.075, 0.058, 0.045]; glass = GL.clear; pw = 2.6; fh = 4.4; }   // dark bronze + timber-screened podium (photos)
+    if ((/Ritz-Carlton/.test(b.n || '') || inPoly(cx, cz, RITZ_OUTLINE)) && h < 30) { style = 'fins'; frame = [0.05, 0.036, 0.026]; glass = GL.bronze; pw = 1.2; fh = 4.4; }   // dark bronze + timber-screened podium (photos)
     if (fx) { if (fx.h) h = fx.h; style = fx.style || style; frame = fx.frame || frame; glass = fx.glass || glass; pw = fx.pw || pw; fh = fx.fh || fh; if (fx.name) name = fx.name; }
     let pts = ring.map((p) => [p[0] - cx, p[1] - cz]);
     // a building drawn inside another (tower on its podium, tagged as two buildings): pull its walls 0.25 m in so the
@@ -348,7 +348,7 @@ export function osmBuildings(rng) {
     const insD = b.ins || 0;
     if (insD) pts = pts.map(([x, z]) => { const l = Math.hypot(x, z) || 1, k = Math.max(0.2, 1 - insD / l); return [x * k, z * k]; });
     let ground = 1e9; for (const p of ring) ground = Math.min(ground, heightAt(p[0], p[1]));
-    const shop = !mh && !(HOUSE.test(type) || (h < 8 && sp) || /church|cathedral|chapel|civic|public|government|courthouse|parking|garage|shed|roof|service|industrial/.test(type)) && area > 120;
+    const shop = !inPoly(cx, cz, RITZ_OUTLINE) && !mh && !(HOUSE.test(type) || (h < 8 && sp) || /church|cathedral|chapel|civic|public|government|courthouse|parking|garage|shed|roof|service|industrial/.test(type)) && area > 120;
     let tiers = [{ pts, h: h - mh, parapet: h > 12 ? undefined : 0 }];
     // podium + set-back tower: big-footprint towers get a 3-5 storey podium on the full plot and the shaft inset
     // 3.5-6 m (simple, near-convex outlines only); a third of the tallest also step in again near the top

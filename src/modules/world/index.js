@@ -24,7 +24,7 @@ function vc(m) { m.vertexColors = true; return m; }
 function seamed(m) {
   patch(m, 'seam', (sh) => {
     sh.vertexShader = 'varying vec2 vSeamUv;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvSeamUv = uv;');
-    sh.fragmentShader = 'varying vec2 vSeamUv;\n' + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n{ float f = fract(vSeamUv.y / 0.6); float seam = smoothstep(0.0, 0.07, f) * smoothstep(1.0, 0.95, f); float g = fract(vSeamUv.x / 2.4); seam *= smoothstep(0.0, 0.02, g); diffuseColor.rgb *= 0.9 + 0.1 * seam; float st = fract(sin(dot(floor(vec2(vSeamUv.x / 2.4, vSeamUv.y / 0.6)), vec2(12.9898, 78.233))) * 43758.5); diffuseColor.rgb *= 0.94 + 0.12 * st; }');   // standing-seam copper: faint seams, panel-to-panel tone drift
+    sh.fragmentShader = 'varying vec2 vSeamUv;\n' + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n{ float f = fract(vSeamUv.y / 0.6); float seam = smoothstep(0.0, 0.07, f) * smoothstep(1.0, 0.95, f); float g = fract(vSeamUv.x / 2.4); seam *= smoothstep(0.0, 0.02, g); diffuseColor.rgb *= 0.8 + 0.2 * seam; float st = fract(sin(dot(floor(vec2(vSeamUv.x / 2.4, vSeamUv.y / 0.6)), vec2(12.9898, 78.233))) * 43758.5); diffuseColor.rgb *= 0.94 + 0.12 * st; }');   // standing-seam copper: faint seams, panel-to-panel tone drift
   });
   return m;
 }
@@ -51,7 +51,7 @@ export function makeWorldMaterials() {
     roofMetal: vc(makeMaterial('galvanised', { tint: 0x9aa0a4 })),
     rubber: vc(makeMaterial('rubber')),
     brick: vc(makeMaterial('brick', { tint: 0xd8a088, scale: 1 })),
-    canopyBlue: std([0.12, 0.26, 0.68], 0.6, 0.0, { emissive: new Color(0.22, 0.36, 1.0), emissiveIntensity: 0 }),
+    canopyBlue: std([0.15, 0.28, 0.56], 0.6, 0.0, { emissive: new Color(0.22, 0.36, 1.0), emissiveIntensity: 0 }),
     ledPurple: std([0.3, 0.2, 0.4], 0.4, 0, { emissive: new Color(0.62, 0.16, 1.0), emissiveIntensity: 0 }),
     archWhite: std([0.86, 0.87, 0.88], 0.35, 0.1, { emissive: new Color(0.55, 0.2, 0.95), emissiveIntensity: 0 }),
     tile: vc(makeMaterial('brick', { tint: 0xf08050, scale: 0.8 })),   // red Marseille tiles

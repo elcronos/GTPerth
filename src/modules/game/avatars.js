@@ -8,6 +8,16 @@ import { lampReceive } from '../world/lampmap.js';
 // stay readable against dark water / paving. Driven by daycycle.js.
 const uRim = sharedUniform('uCharRim', 'vec3', new Color(0, 0, 0)), uFill = sharedUniform('uCharFill', 'float', 0);
 const _patched = new WeakSet();
+// WA Police uniform: the Rocketbox officers wear white shirts; WA officers wear a light-blue shirt under the navy
+// vest. Tint the bright, unsaturated texels (the shirt) light blue; the navy vest, trousers and skin are untouched.
+function policeShirt(m) {
+  patch(m, 'wa-police-shirt', (sh) => {
+    sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+  { vec3 c = diffuseColor.rgb; float mx = max(c.r, max(c.g, c.b)), mn = min(c.r, min(c.g, c.b));
+    float w = smoothstep(0.35, 0.6, mx) * (1.0 - smoothstep(0.07, 0.16, (mx - mn) / max(mx, 1e-3)));
+    diffuseColor.rgb = mix(c, c * vec3(0.55, 0.72, 0.95), w); }`);
+  });
+}
 function charPatch(m) {
   if (_patched.has(m)) return; _patched.add(m);
   patch(m, 'char-rim', (sh) => {
@@ -48,7 +58,7 @@ export async function loadAvatars(G, onProgress) {
       if (o.isMesh) {
         o.castShadow = true; o.receiveShadow = true;
         const ms = Array.isArray(o.material) ? o.material : [o.material];
-        for (const m of ms) { m.userData.noWeather = true; m.envMapIntensity = 0.85; if (m.name === 'head') m.roughness = 0.55; charPatch(m); lampReceive(m, 1.6); }
+        for (const m of ms) { m.userData.noWeather = true; m.envMapIntensity = 0.85; if (m.name === 'head') m.roughness = 0.55; if (n.startsWith('Police') && m.name === 'body') policeShirt(m); charPatch(m); lampReceive(m, 1.6); }
       }
       if (o.name === 'Bip01') restHips = o.getWorldPosition(new Vector3()).y;
     });

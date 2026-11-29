@@ -49,6 +49,17 @@
    "shot": "carjack"
   },
   {
+   "eval": "(()=>{const c=__pt.car;c.vx=Math.cos(c.h)*7;c.vz=Math.sin(c.h)*7;window.__pt.h0=c.h;window.__pt.t0=__G.t;window.__input.setMove(1,0.4,1500);return c.h})()"
+  },
+  {
+   "waitFor": "__G.t > __pt.t0 + 1.6",
+   "timeout": 240000
+  },
+  {
+   "assert": "Math.atan2(Math.sin(__pt.car.h-__pt.h0),Math.cos(__pt.car.h-__pt.h0)) > 0.05",
+   "msg": "steering right turns the car to the right (heading increases clockwise from above)"
+  },
+  {
    "eval": "__G.game.leaveVehicle()"
   },
   {
@@ -163,6 +174,17 @@
   {
    "assert": "__G.game.player.vehicle === __G.game.ferry",
    "msg": "F at the jetty hijacks the ferry (skipper thrown out first)"
+  },
+  {
+   "eval": "(()=>{const f=__G.game.ferry;f.place(40,250,0);f.vx=6;f.vz=0;window.__pt.fh0=f.h;window.__pt.ft0=__G.t;window.__input.setMove(1,0.7,2500);return f.h})()"
+  },
+  {
+   "waitFor": "__G.t > __pt.ft0 + 2.6",
+   "timeout": 240000
+  },
+  {
+   "assert": "Math.atan2(Math.sin(__G.game.ferry.h-__pt.fh0),Math.cos(__G.game.ferry.h-__pt.fh0)) > 0.03",
+   "msg": "steering right turns the ferry to the right"
   },
   {
    "press": "pause",

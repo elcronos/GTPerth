@@ -150,8 +150,10 @@ export function createPolice(G, { avatars, M, BM, col, sea, traffic, peds, fx, g
           if (engage) {
             ch.aimTarget = 1; _aimP.set(px, (pl.vehicle ? pl.vehicle.y + 0.9 : pl.y + 1.25), pz); ch.aimAt = _aimP;
             // side-step between shots, slow advance when far
-            cop.strafeT -= dt; if (cop.strafeT <= 0) { cop.strafeT = 1.2 + Math.random() * 1.6; cop.strafe = Math.random() < 0.35 ? 0 : (Math.random() < 0.5 ? 1 : -1); }
-            side = cop.strafe * 1.1; target = d > 18 ? 1.2 : 0;
+            // feet planted while aiming; between volleys a quick side-step to a new firing spot
+            cop.strafeT -= dt; if (cop.strafeT <= 0) { cop.strafeT = 2.4 + Math.random() * 2.2; cop.strafe = Math.random() < 0.5 ? 0 : (Math.random() < 0.5 ? 1 : -1); cop.stepT = 0.55; }
+            cop.stepT = Math.max(0, (cop.stepT || 0) - dt); side = cop.stepT > 0 ? cop.strafe * 1.6 : 0; target = 0;
+            if (cop.stepT > 0) ch.aimTarget = 0.6;
             cop.shootT -= dt;
             if (ch.aimW > 0.85 && cop.shootT <= 0) {
               cop.shootT = 0.55 + Math.random() * 0.7 - W.stars * 0.05; ch.aimKick = 1;
