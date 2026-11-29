@@ -387,7 +387,7 @@ const mdGeo = (md) => {
 // Tree: lathed trunk with root flare and bark furrows, tapered tube branches (2 levels), leaf-card
 // clusters at branch tips. Returns { trunk, leaves } geometries (same origin, base at y=0).
 // Materials: trunk → MeshStandardMaterial (vertexColors); leaves → leafTexture(), alphaTest .5, DoubleSide.
-export function treeGeo({ seed = 1, height = 8, trunkR = 0.22, branches = 9, leafSize = 1.2, density = 1, lean = 0.4, fill = 14, tipCards = 9 } = {}) {
+export function treeGeo({ seed = 1, height = 8, trunkR = 0.22, branches = 9, leafSize = 1.2, density = 1, lean = 0.4, fill = 14, tipCards = 9, droop = 0 } = {}) {   // droop: weeping branch tips (WA peppermint)
   const rnd = rngFrom(seed * 31 + 7), H = height, R = trunkR;
   const lx = (rnd() - 0.5) * lean, lz = (rnd() - 0.5) * lean; // gentle lean/curve of the trunk
   const off = (y) => { const t = y / H; return [lx * t * t * H * 0.15, lz * t * t * H * 0.15]; };
@@ -415,16 +415,17 @@ export function treeGeo({ seed = 1, height = 8, trunkR = 0.22, branches = 9, lea
     const len = H * (0.42 - 0.22 * t) * (0.8 + 0.4 * rnd()), up = 0.35 + 0.5 * t;
     const [ox, oz] = off(y0), br = R * (1 - 0.72 * t) * 0.55;
     const pts = [];
-    for (let k = 0; k <= 4; k++) { const s = k / 4; pts.push([ox + Math.cos(a) * len * s, y0 + len * s * up + len * 0.15 * Math.sin(s * Math.PI) - len * 0.1 * s * s, oz + Math.sin(a) * len * s]); }
+    for (let k = 0; k <= 4; k++) { const s = k / 4; pts.push([ox + Math.cos(a) * len * s, y0 + len * s * up * (1 - droop * 0.5) + len * 0.15 * Math.sin(s * Math.PI) - len * (0.1 + droop * 0.9) * s * s * s, oz + Math.sin(a) * len * s]); }
     parts.push(tube(pts, (s) => br * (1 - 0.8 * s), { radial: 6, curve: true, samples: 8, caps: false }));
     const tip = pts[4];
     for (let sb = 0; sb < 2; sb++) { // twigs
       const s0 = 0.5 + 0.3 * sb, p0 = pts[Math.round(s0 * 4)], a2 = a + (sb ? 0.9 : -0.9) + (rnd() - 0.5) * 0.5, l2 = len * 0.45;
-      const p1 = [p0[0] + Math.cos(a2) * l2, p0[1] + l2 * 0.5, p0[2] + Math.sin(a2) * l2];
+      const p1 = [p0[0] + Math.cos(a2) * l2, p0[1] + l2 * (0.5 - droop * 1.3), p0[2] + Math.sin(a2) * l2];
       parts.push(tube([p0, [(p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2 + l2 * 0.1, (p0[2] + p1[2]) / 2], p1], (s) => br * 0.45 * (1 - 0.8 * s), { radial: 4, curve: true, samples: 4, caps: false }));
       leafCards(md, p1, leafSize, Math.round(6 * density), crown, rnd, ao);
     }
     leafCards(md, tip, leafSize * 1.1, Math.round(tipCards * density), crown, rnd, ao);
+    if (droop > 0) for (let h = 1; h <= 2; h++) leafCards(md, [tip[0], tip[1] - len * droop * 0.35 * h, tip[2]], leafSize * 0.85, Math.round(tipCards * density * 0.5), crown, rnd, ao);   // curtains of hanging foliage
     leafCards(md, pts[2], leafSize * 0.9, Math.round(4 * density), crown, rnd, ao);
   }
   // fill the crown so it reads as a mass, not lollipops

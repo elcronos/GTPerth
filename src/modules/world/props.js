@@ -1,4 +1,4 @@
-// Set dressing: trees (London planes on Barrack St, eucalypts in Kings Park and the foreshores, Washingtonia palms),
+// Set dressing: trees (London planes on Barrack St, eucalypts in Kings Park and the foreshores, WA peppermints at EQ),
 // street lights, benches, bollards, moored boats, black swans, Fifteen The Esplanade hoarding, the Landing carousel.
 import {
   Group, InstancedMesh, Matrix4, Quaternion, Vector3, Euler, MeshStandardMaterial, DoubleSide, CanvasTexture, SRGBColorSpace,
@@ -12,7 +12,7 @@ import { Kit, tube, lathe, roundedBox, mergeGeos, normalizeGeo } from '../../coo
 import { rngFrom } from '../../cookbook/geo/noise.js';
 import { PLAYER } from '../../contracts.js';
 const PLAYER_SPAWN = PLAYER.spawn;
-import { heightAt, isLand, ROADS, PLACES, PROMENADE_Y, distPoly, ISLAND, SHORE_N, SHORE_S, nearRoad, alongShore, mendsW } from '../../map.js';
+import { heightAt, isLand, ROADS, PLACES, PROMENADE_Y, distPoly, ISLAND, SHORE_N, SHORE_S, nearRoad, alongShore, mendsW, pointInPoly } from '../../map.js';
 
 // ---------------------------------------------------------------- palm
 function frondTexture() {
@@ -197,11 +197,56 @@ export function create(G, { mats, roads, footprints = [], lamps = [] }) {
   for (const p of alongShore(SHORE_S, -640, 600, 46, 16, (x, z) => !nearRoad(x, z) && !inFoot(x, z) && Math.hypot(x - PLACES.numbat[0], z - PLACES.numbat[1]) > 17 && Math.hypot(x - PLACES.lizard[0], z - PLACES.lizard[1]) > 16 && Math.hypot(x - mendsW(15, 4)[0], z - mendsW(15, 4)[1]) > 26)) palmPts.push(p[0], p[1]);
   // the inlet palms frame the hero view: never thinned by the phone tier
   for (const arr of [eqPalms, palmPts]) for (let i = 0; i < arr.length; i += 2) colliders.push({ circle: [arr[i], arr[i + 1], 0.3] });   // palm trunks are solid
-  group.add(scatter(G, { parts: [{ geo: PALMS[0].g.trunk, material: PALMS[0].tm }, { geo: PALMS[0].g.fronds, material: fm }], points: eqPalms, heightAt, scale: [0.85, 1.15], fade: lo ? [160, 240] : [500, 700], cell: 400, seed: 7, tiered: false, sway: { amp: 0.12, freq: 0.8, height: PALMS[0].H, flutter: 0.4 } }).group);
-  PALMS.forEach((V, vi) => {   // varied heights: every 3rd palm per variant
-    const pts = []; for (let i = 0; i < palmPts.length; i += 2) if ((i / 2) % PALMS.length === vi) pts.push(palmPts[i], palmPts[i + 1]);
-    group.add(scatter(G, { parts: [{ geo: V.g.trunk, material: V.tm }, { geo: V.g.fronds, material: fm }], points: pts, heightAt, scale: [0.85, 1.15], fade: [800, 1100], cell: 220, seed: 2 + vi, sway: { amp: 0.12, freq: 0.8, height: V.H, flutter: 0.4 } }).group);
-  });
+  // ----- Barrack Square gardens (OSM landuse=grass east of the Bell Tower) and the Supreme Court Gardens across
+  // Riverside Drive (OSM natural=wood): clipped box-hedge borders, flowering beds (roses, kangaroo paw, grevillea),
+  // big shade trees (Moreton Bay figs / planes) over the lawns, peppermints along the river paths
+  { const LAWNS = [[[254.4, -50.8], [251.6, -44.3], [285.7, -30.4], [287.7, -35.3], [287.6, -36.9], [286.6, -38.3]],
+      [[249.1, -38.7], [239.0, -12.9], [244.1, -10.9], [241.4, -4.0], [265.2, 5.3], [278.1, -27.4]],
+      [[249.7, 45.0], [258.2, 22.3], [228.5, 10.6], [220.5, 31.5], [226.5, 33.8], [224.0, 40.2], [244.9, 47.7], [247.3, 47.1]]];
+    const SCG = [[291.7, -104.4], [294.5, -107.5], [297.5, -119.0], [293.5, -125.2], [289.3, -130.1], [293.5, -135.4], [298.2, -135.4], [317.7, -145.5], [324.4, -153.8], [322.6, -165.5], [330.7, -173.9], [320.2, -188.8], [316.1, -195.8], [310.3, -197.4], [305.7, -204.9], [280.6, -145.0], [259.3, -88.1], [260.4, -81.6], [274.0, -89.9], [273.9, -96.2], [271.2, -100.5], [271.9, -105.6], [275.9, -109.1], [281.5, -109.6], [285.8, -106.4]];
+    const RIV = [[284.4, -88.5], [288.2, -87.4], [291.3, -82.7], [295.7, -76.7], [304.8, -71.5], [313.6, -69.4], [318.8, -66.6], [324.8, -61.7], [341.2, -55.9], [347.2, -56.1], [355.2, -56.0], [362.2, -52.9], [369.1, -47.8], [376.5, -40.8], [377.6, -40.0], [371.8, -30.9], [264.3, -74.7], [279.6, -86.6]];
+    const hedgePts = [], bedPts = [[], [], []];
+    const cen = (P) => { let x = 0, z = 0; for (const p of P) { x += p[0]; z += p[1]; } return [x / P.length, z / P.length]; };
+    for (const P of LAWNS) { const [cx, cz] = cen(P);
+      for (let i = 0; i < P.length; i++) { const a = P[i], b = P[(i + 1) % P.length], L = Math.hypot(b[0] - a[0], b[1] - a[1]);
+        for (let d = 0.7; d < L - 0.5; d += 1.25) { const t = d / L, px = a[0] + (b[0] - a[0]) * t, pz = a[1] + (b[1] - a[1]) * t, ix = cx - px, iz = cz - pz, il = Math.hypot(ix, iz) || 1;
+          const hx = px + ix / il * 1.4, hz = pz + iz / il * 1.4; if (!nearRoad(hx, hz) && !inFoot(hx, hz)) hedgePts.push(hx, hz);
+          if (Math.floor(d / 1.25) % 2 === 0) { const fx = px + ix / il * 2.6, fz = pz + iz / il * 2.6; if (!nearRoad(fx, fz)) bedPts[Math.floor(rng() * 3)].push(fx, fz); } } }
+      // a round feature bed in the middle of each lawn
+      for (let k2 = 0; k2 < 26; k2++) { const a = (k2 / 26) * Math.PI * 2, r2 = k2 % 2 ? 2.2 : 3.4; bedPts[k2 % 3].push(cx + Math.cos(a) * r2, cz + Math.sin(a) * r2); } }
+    const pbG = barkMat(), pmG = leafMat(leafTex, 0x868c80), ebG = barkMat(), emG = leafMat(euTex, 0x8e9486); ebG.color.set(0xa89c88);
+    const box = bushGeo({ seed: 51, radius: 0.62, height: 0.78, cards: 18, leafSize: 0.4 });
+    nr(scatter(G, { parts: [{ geo: box, material: leafMat(leafTex, 0x4e6a34) }], points: hedgePts, heightAt, scale: [0.95, 1.1], tint: { color: 0xffffff, l: 0.06 }, fade: [200, 280], cell: 80, seed: 52 }).group);
+    const bloom = bushGeo({ seed: 53, radius: 0.55, height: 0.62, cards: 16, leafSize: 0.36 });
+    [0xe89aae, 0xf2d27a, 0xe6e0ee].forEach((tint, bi) => nr(scatter(G, { parts: [{ geo: bloom, material: leafMat(leafTex, tint) }], points: bedPts[bi], heightAt, scale: [0.55, 0.8], tint: { color: 0xffffff, l: 0.1 }, fade: [180, 250], cell: 80, seed: 54 + bi }).group));
+    // shade trees: Supreme Court Gardens (figs / planes, wide-spaced over lawn), the Riverside Drive strip (peppermints)
+    const scgPts = poissonDisk({ x0: 255, z0: -210, w: 80, h: 135, r: 15, rng, accept: (x, z) => pointInPoly(x, z, SCG) && !nearRoad(x, z) && !inFoot(x, z) });
+    group.add(scatter(G, { parts: [{ geo: plane.trunk, material: pbG }, { geo: plane.leaves, material: pmG }], points: scgPts, heightAt, scale: [1.3, 1.75], tint: { color: 0xffffff, l: 0.1, h: 0.02 }, fade: [700, 1000], cell: 120, seed: 61, sway: { amp: 0.04, freq: 0.7, height: 12 } }).group);
+    const rivPts = poissonDisk({ x0: 260, z0: -92, w: 120, h: 64, r: 11, rng, accept: (x, z) => pointInPoly(x, z, RIV) && !nearRoad(x, z) && !inFoot(x, z) });
+    const lawnTrees = []; for (const P of LAWNS) { const [cx, cz] = cen(P); for (const [ox, oz] of [[-9, -6], [8, 5], [-4, 9]]) if (pointInPoly(cx + ox, cz + oz, P)) lawnTrees.push(cx + ox, cz + oz); }
+    group.add(scatter(G, { parts: [{ geo: euc.trunk, material: ebG }, { geo: euc.leaves, material: emG }], points: [...rivPts, ...lawnTrees], heightAt, scale: [0.75, 1.15], tint: { color: 0xffffff, l: 0.14, h: 0.03 }, fade: [700, 1000], cell: 120, seed: 62, sway: { amp: 0.05, freq: 0.8, height: 12 } }).group);
+    // the Bell Tower forecourt north side: a few shade trees on the outer side of the curved cycle path (the tower stays in clear view from Riverside Drive)
+    const bt = PLACES.bellTower, ave = [];
+    { const P = [[245.6, -43.7], [233.4, -49.0], [224.4, -52.7], [220.6, -53.1], [215.1, -51.0], [211.2, -46.3], [208.0, -38.6], [202, -23]];
+      for (let i = 0; i < P.length - 1; i++) { const a = P[i], b2 = P[i + 1], L = Math.hypot(b2[0] - a[0], b2[1] - a[1]);
+        for (let d = 4; d < L; d += 15) { const px = a[0] + (b2[0] - a[0]) * d / L, pz = a[1] + (b2[1] - a[1]) * d / L, vx = bt[0] - px, vz = bt[1] - pz, vl = Math.hypot(vx, vz);
+          const tx = px - vx / vl * 3.5, tz = pz - vz / vl * 3.5; if (Math.hypot(tx - bt[0], tz - bt[1]) > 22 && !nearRoad(tx, tz) && !inFoot(tx, tz)) ave.push(tx, tz); } } }
+    group.add(scatter(G, { parts: [{ geo: plane2.trunk, material: pbG }, { geo: plane2.leaves, material: pmG }], points: ave, heightAt, scale: [0.7, 0.85], tint: { color: 0xffffff, l: 0.1, h: 0.02 }, fade: [700, 1000], cell: 120, seed: 63, sway: { amp: 0.04, freq: 0.7, height: 12 } }).group);
+    for (const arr of [scgPts, rivPts, lawnTrees, ave]) for (let i = 0; i < arr.length; i += 2) colliders.push({ circle: [arr[i], arr[i + 1], 0.5] });
+  }
+
+  // Perth doesn't do palm-lined promenades: Elizabeth Quay is planted with WA natives (weeping WA peppermints and
+  // gums), the Mends Street gateway has big London planes, and the South Perth Esplanade is open lawn with a few
+  // peppermints. The palm slots above are re-used for those species.
+  const pepper = treeGeo({ seed: 21, height: 9, trunkR: 0.3, branches: 12, leafSize: 1.45, density: 1.25, lean: 1.8, fill: 3, tipCards: 16, droop: 0.55 });   // broad, low, weeping, open (sky through the crown)
+  const pepM = leafMat(euTex, 0x6c765c); const pepB = barkMat(); pepB.color.set(0x7a6a58);
+  group.add(scatter(G, { parts: [{ geo: pepper.trunk, material: pepB }, { geo: pepper.leaves, material: pepM }], points: eqPalms, heightAt, scale: [0.8, 1.2], scaleY: [0.85, 1.1], tint: { color: 0xffffff, l: 0.12, h: 0.03 }, fade: lo ? [160, 240] : [500, 700], cell: 400, seed: 7, tiered: false, sway: { amp: 0.07, freq: 0.7, height: 8, flutter: 0.5 } }).group);
+  { const mends = [], esp = [], river = [];
+    for (let i = 0; i < palmPts.length; i += 2) { const x = palmPts[i], z = palmPts[i + 1]; (z > 1000 ? (Math.hypot(x - mendsW(15, 4)[0], z - mendsW(15, 4)[1]) < 140 ? mends : esp) : river).push(x, z); }
+    const pbM = barkMat(), pmM = leafMat(leafTex, 0x868c80), ebR = barkMat(), emR = leafMat(euTex, 0x8e9486), pepB2 = barkMat(), pepM2 = leafMat(euTex, 0x6c765c); ebR.color.set(0xa89c88); pepB2.color.set(0x7a6a58);
+    group.add(scatter(G, { parts: [{ geo: plane.trunk, material: pbM }, { geo: plane.leaves, material: pmM }], points: mends, heightAt, scale: [1.1, 1.4], tint: { color: 0xffffff, l: 0.1, h: 0.02 }, fade: [700, 1000], cell: 220, seed: 31, sway: { amp: 0.05, freq: 0.8, height: 12 } }).group);
+    group.add(scatter(G, { parts: [{ geo: pepper.trunk, material: pepB2 }, { geo: pepper.leaves, material: pepM2 }], points: esp, heightAt, scale: [0.85, 1.25], tint: { color: 0xffffff, l: 0.12, h: 0.03 }, fade: [700, 1000], cell: 220, seed: 32, sway: { amp: 0.07, freq: 0.7, height: 8, flutter: 0.5 } }).group);
+    group.add(scatter(G, { parts: [{ geo: euc2.trunk, material: ebR }, { geo: euc2.leaves, material: emR }], points: river, heightAt, scale: [0.9, 1.4], tint: { color: 0xffffff, l: 0.16, h: 0.03 }, fade: [800, 1100], cell: 220, seed: 33, sway: { amp: 0.05, freq: 0.8, height: 11 } }).group); }
 
   // ----- street lights along roads + promenades, benches, bollards
   const lampM = [], benchM = [];

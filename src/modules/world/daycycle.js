@@ -72,7 +72,7 @@ function moonSprite() {
   g.fillStyle = 'rgba(160,160,150,0.35)'; for (const [x, y, r] of [[54, 52, 7], [72, 70, 9], [60, 76, 5], [76, 50, 4]]) { g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); }
   const t = new CanvasTexture(c); t.colorSpace = SRGBColorSpace;
   const m = new SpriteMaterial({ map: t, transparent: true, depthWrite: false, fog: false, opacity: 0, blending: AdditiveBlending }); m.userData.noAtmos = true; m.userData.noWeather = true;
-  const s = new Sprite(m); s.scale.setScalar(300); s.renderOrder = 1e6 + 2; s.frustumCulled = false; return s;
+  const s = new Sprite(m); s.scale.setScalar(520); s.renderOrder = 1e6 + 2; s.frustumCulled = false; return s;
 }
 
 export function createDayCycle(G, { sky, env, shadows }) {
@@ -106,11 +106,12 @@ export function createDayCycle(G, { sky, env, shadows }) {
       // twilight → moonlight: the moon takes over the key light (cool, dim)
       const m = night;
       G.sun.dir.copy(sunV).lerp(moonDir, m).normalize();
-      G.sun.color.setRGB(lerp(k.sun[0], 0.55, m), lerp(k.sun[1], 0.65, m), lerp(k.sun[2], 1.0, m));
-      G.sun.intensity = lerp(k.si, 0.5, m);
+      G.sun.color.setRGB(lerp(k.sun[0], 0.6, m), lerp(k.sun[1], 0.7, m), lerp(k.sun[2], 1.0, m));
+      G.sun.intensity = lerp(k.si, 0.9, m);   // moonlight: a real key light (crisp shadows, glitter path on the river)
     }
     bounce.intensity = Math.max(0, G.sun.intensity) * 0.075 * (1 - night) * Math.min(1, Math.max(0, el / 6));
-    fill.intensity = Math.max(0, G.sun.intensity) * 0.028 * (1 - night) * Math.min(1, Math.max(0, el / 6));
+    fill.intensity = Math.max(0, G.sun.intensity) * 0.028 * (1 - night) * Math.min(1, Math.max(0, el / 6)) + 0.05 * night;   // + moonlit-sky fill so night shadows aren't crushed to black
+    fill.color.setRGB(lerp(1.0, 0.62, night), lerp(0.9, 0.7, night), lerp(0.8, 0.95, night));
     syncAtmos(G);
     U.uZenith.value.fromArray(k.zen); U.uHorizon.value.fromArray(k.hor); U.uSunTint.value.fromArray(k.sun);
     U.uCloud.value[0] = cover0 * (1 - 0.8 * night);   // moonlit clouds: thin them out instead of drawing them sunlit
@@ -126,9 +127,9 @@ export function createDayCycle(G, { sky, env, shadows }) {
       // back-light mask: strongest when the camera looks toward the sun (rim on the silhouette), faint otherwise
       const fw = G.camera.getWorldDirection(tmp2); const fl = Math.hypot(fw.x, fw.z) || 1, sl = Math.hypot(sunV.x, sunV.z) || 1;
       const bk = Math.min(1, Math.max(0, ((fw.x * sunV.x + fw.z * sunV.z) / (fl * sl) + 0.1) / 0.8)); const back = bk * bk * (3 - 2 * bk);
-      const dr = (0.08 + 0.32 * back) * day, nr = 0.22 * nb;
+      const dr = (0.03 + 0.12 * back) * day, nr = 0.07 * nb;   // subtle: a strong rim read as a translucent 'ghost' at dusk
       patchUniforms.uCharRim.value.setRGB(1.0 * dr + 0.61 * nr, 0.78 * dr + 0.69 * nr, 0.56 * dr + 0.88 * nr);
-      patchUniforms.uCharFill.value = 0.24 * uNight.value + 0.12 * back * day;   // lift a back-lit player
+      patchUniforms.uCharFill.value = 0.12 * uNight.value + 0.06 * back * day;   // lift a back-lit player
     }
     for (const n of G.nightMats) {
       const t = n.curve ? n.curve(uNight.value) : uNight.value;

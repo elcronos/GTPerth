@@ -169,6 +169,10 @@ vec4 gW; vec2 gXZ; float gRock;
     aP *= 0.84 + 0.28 * st;
     float gum = smoothstep(0.8, 0.86, vnoise3(vec3(gXZ * 7.0, 27.0))) * smoothstep(0.45, 0.7, vnoise3(vec3(gXZ * 0.3, 29.0)));
     aP *= 1.0 - 0.4 * gum;
+    // Perth footpaths are light grey / buff granite setts, Barrack Square a pale limestone-and-granite plaza: lift the
+    // paver albedo (CBD a little, the square around the Bell Tower a lot) so the plazas don't read as dark asphalt
+    float bsq = smoothstep(0.0, 18.0, min(min(gXZ.x - 150.0, 305.0 - gXZ.x), min(gXZ.y + 95.0, 45.0 - gXZ.y)));
+    aP *= mix(vec3(1.1, 1.09, 1.06), vec3(1.55, 1.48, 1.36), bsq);
   }
   { // lawn anti-tiling: a second rotated, rescaled sample blended by noise; turf colour drifts at 8-40 m with
     // dry summer patches (Perth lawns are never one green) and faint 4 m mowing stripes
@@ -196,7 +200,7 @@ vec4 gW; vec2 gXZ; float gRock;
     alb = mix(alb, DBG_KP ? vec3(1.0, 0.0, 0.0) : canC, farV * 0.9);
   }
   // limestone banding course across the EQ paving: a 0.9 m pale strip every 10.8 m (world space, on the pavers only)
-  float bandP = step(fract(gXZ.x / 10.8 + gXZ.y * 0.0), 0.083) * step(-260.0, gXZ.y) * step(gXZ.y, 60.0) * step(-150.0, gXZ.x) * step(gXZ.x, 350.0);
+  float bandP = step(fract(gXZ.x / 10.8 + gXZ.y * 0.0), 0.083) * step(-260.0, gXZ.y) * step(gXZ.y, 60.0) * step(-150.0, gXZ.x) * step(gXZ.x, 140.0);
   alb = mix(alb, vec3(0.20, 0.19, 0.17) * (0.92 + 0.16 * macro), bandP * gW.x);
   float ao = mix(1.0, texture2D(tPO, gXZ * uSc.x).r, gW.x);
   diffuseColor.rgb *= alb * ao;

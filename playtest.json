@@ -69,7 +69,7 @@
    "msg": "walking at the river edge does not drop the player into the water"
   },
   {
-   "eval": "(()=>{const P=__G.game.player;P.teleport(214,-40,0);return 1})()"
+   "eval": "(()=>{const P=__G.game.player;P.teleport(226,-56,Math.PI);return 1})()"
   },
   {
    "move": [
@@ -79,11 +79,25 @@
    "ms": 6000
   },
   {
-   "assert": "Math.hypot(__G.game.player.x-214,__G.game.player.z+24) > 5.5",
-   "msg": "the bell tower foyer doors are closed (no walking inside)"
+   "assert": "Math.hypot(__G.game.player.x-222.5,__G.game.player.z+29.5) > 5.5",
+   "msg": "the Bell Tower's glazed north slot is solid (no walking through the glass)"
   },
   {
-   "eval": "(()=>{const P=__G.game.player;P.teleport(200,-36,0.8);return 1})()"
+   "eval": "(()=>{const P=__G.game.player;P.teleport(214.6,-6.5,Math.atan2(222.5-214.6,-29.5+6.5));return 1})()"
+  },
+  {
+   "move": [
+    0,
+    1
+   ],
+   "ms": 7000
+  },
+  {
+   "assert": "!__G.game.player.swimming && Math.hypot(__G.game.player.x-222.5,__G.game.player.z+29.5) < 12.5",
+   "msg": "the timber footbridge from the boardwalk crosses the pool to the Bell Tower entrance"
+  },
+  {
+   "eval": "(()=>{const P=__G.game.player;P.teleport(206,-14,Math.atan2(222.5-206,-29.5+14));return 1})()"
   },
   {
    "move": [
@@ -93,8 +107,8 @@
    "ms": 5000
   },
   {
-   "assert": "!__G.game.player.swimming && Math.hypot(__G.game.player.x-214,__G.game.player.z+24) > 13",
-   "msg": "the bell tower pool ring is fenced off by its kerb"
+   "assert": "!__G.game.player.swimming",
+   "msg": "the Bell Tower reflecting pool is kerbed off (no falling in)"
   },
   {
    "eval": "(()=>{const P=__G.game.player;P.teleport(17.6,-140,Math.atan2(-3,16));return 1})()"
@@ -119,6 +133,10 @@
   {
    "press": "interact",
    "after": 1500
+  },
+  {
+   "waitFor": "__G.game.player.vehicle === __G.game.ferry",
+   "timeout": 240000
   },
   {
    "assert": "__G.game.player.vehicle === __G.game.ferry",

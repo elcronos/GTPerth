@@ -13,7 +13,7 @@ function charPatch(m) {
   patch(m, 'char-rim', (sh) => {
     sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
   { float ndv = clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0);
-    totalEmissiveRadiance += uCharRim * pow(1.0 - ndv, 4.5) + clamp(diffuseColor.rgb, vec3(0.09), vec3(0.22)) * uCharFill; }`);
+    totalEmissiveRadiance += uCharRim * pow(1.0 - ndv, 5.0) * clamp(dot(diffuseColor.rgb, vec3(0.333)) * 2.5, 0.35, 1.0) + clamp(diffuseColor.rgb, vec3(0.09), vec3(0.22)) * uCharFill; }`);
   });
 }
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';

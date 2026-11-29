@@ -2,8 +2,10 @@
 // car-following with gap keeping, stopping for people, junction hand-off to a connecting lane, honking, and
 // "jacked" handling (driver bails out and runs). Spawns around the player, despawns far away.
 import { Car, CAR_COLORS } from './vehicles.js';
+import { SIGNALS } from '../../map.js';
 
 const KINDS = ['sedan', 'sedan', 'hatch', 'suv', 'ute', 'sedan', 'hatch', 'suv', 'bus'];
+let T_signal = null;
 export function createTraffic(G, { lanes, M, col, peds, getPlayer }) {
   const cars = [];
   const usable = lanes.filter((l) => !/St Georges|Hay Street|Mill Point|Mends|South Perth/.test(l.road) || true);
@@ -25,6 +27,28 @@ export function createTraffic(G, { lanes, M, col, peds, getPlayer }) {
     return cands.length ? cands[Math.floor(Math.random() * cands.length)] : -1;
   }
   const _cf = new G.camera.position.constructor();
+  // ---- junction control: lane ends cluster into junctions; 3+ approaches = signalised (two-phase cycle with
+  // all-red), otherwise a reservation box so crossing cars take turns instead of ploughing into each other
+  const JC = 16, jmap = new Map(), laneJ = usable.map((l, i) => {
+    const e = l.pts[l.pts.length - 1], a = l.pts[l.pts.length - 2] || l.pts[0], k = Math.round(e[0] / JC) + ',' + Math.round(e[1] / JC);
+    if (!jmap.has(k)) jmap.set(k, { x: 0, z: 0, n: 0, lanes: [], occ: null, axis: null, off: (Math.abs(e[0] * 7 + e[1] * 3) % 31) });
+    const j = jmap.get(k); j.x += e[0]; j.z += e[1]; j.n++; j.lanes.push(i);
+    const h = Math.atan2(e[1] - a[1], e[0] - a[0]); if (j.axis === null) j.axis = h;
+    return { j, h };
+  });
+  for (const j of jmap.values()) { j.x /= j.n; j.z /= j.n; j.sig = (new Set(j.lanes.map((i) => usable[i].road)).size >= 2 && j.n >= 3) || SIGNALS.some(([x, z]) => Math.hypot(x - j.x, z - j.z) < 14); }
+  // signalised pedestrian crossings / signal heads that are not at a lane end (OSM traffic_signals nodes): stop lines
+  // along each lane that passes one; all approaches share one phase (red 12 s of every 34 s) per signal
+  const laneStops = usable.map((l) => { const out = []; let s = 0;
+    for (let i = 1; i < l.pts.length; i++) { const a = l.pts[i - 1], b = l.pts[i], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+      for (const [sx, sz] of SIGNALS) { const t = Math.max(0, Math.min(1, ((sx - a[0]) * (b[0] - a[0]) + (sz - a[1]) * (b[1] - a[1])) / (L * L)));
+        const px = a[0] + (b[0] - a[0]) * t, pz = a[1] + (b[1] - a[1]) * t; if (Math.hypot(px - sx, pz - sz) < 8) out.push({ d: s + t * L, off: Math.abs(Math.round(sx * 3 + sz * 5)) % 34 }); }
+      s += L; }
+    return out; });
+  const CYCLE = 34;   // 14 s green A, 3 s all-red, 14 s green B, 3 s all-red
+  const phaseOk = (li, t) => { const { j, h } = laneJ[li]; let d = Math.abs(Math.atan2(Math.sin(h - j.axis), Math.cos(h - j.axis))); const groupA = d < Math.PI / 4 || d > Math.PI * 3 / 4;
+    const p = (t + j.off) % CYCLE; return groupA ? p < 14 : p >= 17 && p < 31; };
+  T_signal = (x, z) => { let best = null, bd = 30; for (const j of jmap.values()) { if (!j.sig) continue; const d = Math.hypot(j.x - x, j.z - z); if (d < bd) { bd = d; best = j; } } return best; };
   function spawn(near, force) {
     // pick a lane point 80-260 m from `near`, off-screen preferred
     for (let tries = 0; tries < 30; tries++) {
@@ -74,6 +98,21 @@ export function createTraffic(G, { lanes, M, col, peds, getPlayer }) {
         for (const o of cars) if (o !== c) check(o.x, o.z, o.K.W / 2);
         if (!pl.vehicle) check(pl.x, pl.z, 0.5); else if (pl.vehicle !== c) check(pl.vehicle.x, pl.vehicle.z, 1.2);
         if (peds) for (const p of peds.list) if (p.ch.state === 'ok') check(p.ch.position.x, p.ch.position.z, 0.4);
+        // junction: red light / occupied box ahead -> stop before it; stalls after a knock wear off
+        { const rem = lens[ai.li] - ai.d, J = laneJ[ai.li].j;
+          if (rem < 22 && rem > 3) {
+            if (J.sig) { if (!phaseOk(ai.li, G.t || 0)) gap = Math.min(gap, rem - 5); }
+            else if (J.occ && J.occ !== c && J.occ.ai && Math.hypot(J.occ.x - J.x, J.occ.z - J.z) < 14) gap = Math.min(gap, rem - 6);
+            else if (rem < 8) J.occ = c;
+          }
+          if (J.occ === c && rem > 30) J.occ = null;
+          for (const jj of [J]) if (jj.occ && (!jj.occ.ai || Math.hypot(jj.occ.x - jj.x, jj.occ.z - jj.z) > 16)) jj.occ = null;
+          for (const sp of laneStops[ai.li]) { const r = sp.d - ai.d; if (r > 2.5 && r < 26 && ((G.t || 0) + sp.off) % 34 >= 22) gap = Math.min(gap, r - 4); }
+          if (ai.stall > 0) { ai.stall -= dt; gap = Math.min(gap, 0); }
+          // a car wedged for ages where nobody is looking quietly goes away (no permanent pile-ups)
+          ai.stuck = Math.abs(c.speed) < 0.3 ? (ai.stuck || 0) + dt : 0;
+          if (ai.stuck > 20) { const cp = G.camera.position, cf2 = G.camera.getWorldDirection(_cf), dx = c.x - cp.x, dz = c.z - cp.z, dd = Math.hypot(dx, dz);
+            if (dd > 90 || (dx * cf2.x + dz * cf2.z) / (dd || 1) < 0.2) { c.dispose(); cars.splice(i, 1); continue; } } }
         const sd = Math.max(0, (gap - 3) * 0.9);
         const target = Math.min(ai.cruise * (1 - Math.min(0.6, Math.abs(dh))), sd);
         const v = c.speed;
@@ -98,11 +137,13 @@ export function createTraffic(G, { lanes, M, col, peds, getPlayer }) {
         if (rv < 0) {
           const j = -1.4 * rv / (1 / ma + 1 / mb);
           A.vx -= (j / ma) * nx; A.vz -= (j / ma) * nz; B.vx += (j / mb) * nx; B.vz += (j / mb) * nz;
-          if (-rv > 3) { T.onCrash?.(A, B, -rv); if (A.ai) A.ai.cruise = 0; if (B.ai) B.ai.cruise = 0; }
+          if (-rv > 3) { T.onCrash?.(A, B, -rv); if (A.ai) A.ai.stall = 3 + Math.random() * 3; if (B.ai) B.ai.stall = 3 + Math.random() * 3; }
         }
       }
     }
   };
+  T.signalAt = (x, z) => T_signal?.(x, z);
+  T.phaseGreen = (x, z, heading) => { const j = T_signal?.(x, z); if (!j) return true; const d = Math.abs(Math.atan2(Math.sin(heading - j.axis), Math.cos(heading - j.axis))); const A = d < Math.PI / 4 || d > Math.PI * 3 / 4, p = ((G.t || 0) + j.off) % CYCLE; return A ? p < 14 : p >= 17 && p < 31; };
   T.spawnAt = (kind, x, z, h, color) => { const c = new Car(G, kind, color ?? CAR_COLORS[0], M, col); c.place(x, z, h); cars.push(c); return c; };
   // prime: most cars on lanes 20-160 m ahead of the camera (photo cams, first frame), the rest anywhere legal
   T.prime = (near) => {

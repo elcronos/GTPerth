@@ -20,43 +20,86 @@ function bellTower(k, cols) {
   // width to ~25 m then tapers to 65 m, banded by steel balcony rings low down and a lit bell-chamber band at
   // ~31 m; a silver needle carries it to 82.5 m. Two copper "sail" groups (east + west), each three fanned
   // ogive blades with sharp tips (36 / 31 / 27 m) that lean in onto the glass; open slots face N and S.
-  const [x, z] = PLACES.bellTower, y = heightAt(x, z);
-  k.push(x, y, z, 0.0);
-  // low limestone plinth with a shallow reflecting pool ringing the tower; the public enters from the north across a
-  // bridge through a glazed foyer set into the slot between the two copper sail groups
-  k.cyl(17, 0.14, 'limestone', { at: [0, 0.07, 0], seg: 48 });
-  { const pool = lathe([[9.7, 0], [14.3, 0], [14.3, 0.03], [9.7, 0.03]], { seg: 48 }); k.add(pool, 'water', { at: [0, 0.1, 0], occ: false });
-    for (const rr of [9.6, 14.4]) k.add(lathe([[rr - 0.18, 0], [rr + 0.18, 0], [rr + 0.18, 0.32], [rr - 0.18, 0.32]], { seg: 48 }), 'limestone', { at: [0, 0.08, 0] }); }
-  k.box(4.2, 0.36, 5.6, 'limestone', { at: [0, 0.2, -12.0], r: 0.03 });                                   // entrance bridge over the pool
-  for (const s of [-1, 1]) { k.add(tube([[s * 2.0, 1.25, -14.6], [s * 2.0, 1.25, -9.4]], 0.035), 'steel', { occ: false }); for (let zz = -14.6; zz <= -9.4; zz += 1.3) k.box(0.05, 0.9, 0.05, 'steel', { at: [s * 2.0, 0.82, zz] }); }
-  // foyer: a curved glass front on a steel frame between the sails, two pairs of glass doors (closed), a stainless
-  // canopy, the name on a bronze band, a lit foyer behind the glass, a 'closed' rope line and a ticket sign
+  // Placed on the OSM outline (centroid 222.5,-29.5): the two copper shells wrap east and west of the glass shaft and
+  // the glazed slots face NNE (to Riverside Drive) and SSW. The public entrance is the SSW slot: two automatic glass
+  // sliding doors under a lit OPEN sign, reached over a timber footbridge across what is left of the reflecting pool
+  // from the Barrack Square boardwalk (OSM: wooden footbridge 218.2,-18 → 214.7,-9.2; steps + ramp to the forecourt).
+  const [x, z] = PLACES.bellTower, YAW = PLACES.bellYaw, y = heightAt(x, z);
+  const cy = Math.cos(YAW), sy = Math.sin(YAW), W = (lx, lz) => [x + lx * cy + lz * sy, z - lx * sy + lz * cy];   // kit local → world
+  k.push(x, y, z, YAW);
+  // limestone forecourt plinth, the pool as a 150° arc on the entrance side, a 4 m timber footbridge across it
+  k.cyl(12.6, 0.14, 'limestone', { at: [0, 0.07, 0], seg: 56 });
+  const PA = 1.3;   // pool half-angle about local -z
+  { const arc = { seg: 40, phi0: Math.PI - PA, phiLen: 2 * PA };
+    // a raised still pool: dark basin floor, the water skin just under a broad limestone kerb on both edges and the ends
+    k.add(lathe([[12.6, 0], [20.6, 0], [20.6, 0.02], [12.6, 0.02]], arc), 'granite', { at: [0, 0.02, 0], occ: false });
+    k.add(lathe([[12.6, 0], [20.6, 0], [20.6, 0.01], [12.6, 0.01]], arc), 'poolWater', { at: [0, 0.17, 0], occ: false });
+    k.add(lathe([[12.35, -0.05], [12.35, 0.3], [12.95, 0.3], [12.95, -0.05]], arc), 'limestone', { at: [0, 0, 0] });
+    k.add(lathe([[20.3, -0.05], [20.3, 0.36], [21.0, 0.36], [21.0, -0.05]], arc), 'limestone', { at: [0, 0, 0] });
+    for (const sg of [-1, 1]) { const ph = Math.PI + sg * PA; k.box(0.6, 0.36, 8.6, 'limestone', { at: [Math.sin(ph) * 16.6, 0.15, Math.cos(ph) * 16.6], rot: [0, ph, 0] }); } }
+  k.box(4.0, 0.22, 9.4, 'timberDeck', { at: [0, 0.2, -16.8], r: 0.02 });                                     // footbridge
+  for (const s of [-1, 1]) { k.add(tube([[s * 1.95, 1.2, -21.4], [s * 1.95, 1.2, -12.2]], 0.035), 'steel', { occ: false });
+    for (let zz = -21.4; zz <= -12.1; zz += 1.15) k.box(0.05, 0.9, 0.05, 'steel', { at: [s * 1.95, 0.76, zz] });
+    k.add(tube([[s * 1.95, 0.5, -21.4], [s * 1.95, 0.5, -12.2]], 0.02), 'steel', { occ: false }); }
+  // three shallow steps down to the boardwalk with a ramp alongside
+  for (let i = 0; i < 3; i++) k.box(6.6 - i * 0.6, 0.1, 0.42, 'limestone', { at: [-1.0, 0.27 - i * 0.1, -21.7 - i * 0.42] });
+  k.add(sweep([[2.3, 0.32], [4.1, 0.32], [4.1, 0.0], [2.3, 0.0]], [[0, 0, -21.5], [0, -0.3, -24.4]], { caps: true }), 'limestone');
+  // foyer: the slot glazed full height between the shells; two automatic sliding doors (one pair standing a hand's
+  // width open), the OPEN light box over them, a lit ticket counter and gift-shop shelves behind the glass
   { const RF = 5.6, A0 = -Math.PI / 2 - 0.42, A1 = -Math.PI / 2 + 0.42, P = (a, r = RF) => [Math.cos(a) * r, Math.sin(a) * r];
-    for (let i = 0; i <= 6; i++) { const a = A0 + ((A1 - A0) * i) / 6, [px, pz] = P(a); k.box(0.12, 3.4, 0.14, 'steel', { at: [px, 1.84, pz], rot: [0, -a + Math.PI / 2, 0], color: 0x3a3e42 }); }
-    for (let i = 0; i < 6; i++) { const a = (A0 + ((A1 - A0) * (i + 0.5)) / 6), [px, pz] = P(a), w = 2 * RF * Math.sin((A1 - A0) / 12) - 0.12;
-      k.box(w, 3.3, 0.04, i === 2 || i === 3 ? 'glassDark' : 'glass', { at: [px, 1.82, pz], rot: [0, -a + Math.PI / 2, 0] });
-      if (i === 2 || i === 3) { k.box(0.05, 2.4, 0.06, 'alu', { at: [px, 1.37, pz], rot: [0, -a + Math.PI / 2, 0] }); for (const hx of [-0.12, 0.12]) k.box(0.03, 0.9, 0.05, 'alu', { at: [px + Math.sin(a) * hx * 0, 1.35, pz + 0], rot: [0, -a + Math.PI / 2, 0] }); } }
-    const [ix, iz] = P(-Math.PI / 2, RF - 1.4); k.box(3.2, 3.0, 0.1, 'winWarm', { at: [ix, 1.7, iz] });                     // lit foyer wall inside
-    k.box(4.4, 0.12, 2.2, 'alu', { at: [0, 3.65, -RF - 0.8], r: 0.03 });                                                 // canopy
-    for (const s of [-1, 1]) k.bar([s * 2.0, 3.6, -RF - 1.8], [s * 1.2, 4.6, -RF + 0.2], 0.05, 0.05, 'steel');              // canopy ties
-    k.box(3.6, 0.42, 0.06, 'copper', { at: [0, 4.15, -RF - 0.1] });                                                     // name band
-    for (const sx of [-1.4, 1.4]) { k.cyl(0.05, 1.0, 'alu', { at: [sx, 0.62, -RF - 1.6] }); k.cyl(0.14, 0.04, 'alu', { at: [sx, 0.14, -RF - 1.6] }); }
-    k.add(tube([[-1.4, 1.02, -RF - 1.6], [0, 0.85, -RF - 1.65], [1.4, 1.02, -RF - 1.6]], 0.03), 'copper', { occ: false });   // rope line: closed
-    k.box(0.7, 1.0, 0.06, 'sign', { at: [2.6, 1.1, -14.9], rot: [0.1, 0, 0] }); k.box(0.06, 0.6, 0.06, 'steel', { at: [2.6, 0.4, -14.9] });   // ticket / hours sign
+    for (let i = 0; i <= 6; i++) { const a = A0 + ((A1 - A0) * i) / 6, [px, pz] = P(a); k.box(0.12, 5.6, 0.14, 'steel', { at: [px, 2.94, pz], rot: [0, -a + Math.PI / 2, 0], color: 0x3a3e42 }); }
+    for (let i = 0; i < 6; i++) { const a = (A0 + ((A1 - A0) * (i + 0.5)) / 6), [px, pz] = P(a), w = 2 * RF * Math.sin((A1 - A0) / 12) - 0.12, door = i === 2 || i === 3;
+      if (door) { const sl = i === 2 ? -0.22 : 0.22, ox = Math.sin(a + Math.PI / 2) * 0, rr = -a + Math.PI / 2;
+        k.box(w * 0.5 - 0.04, 2.3, 0.03, 'glass', { at: [px - Math.cos(rr) * (w * 0.25 - sl * 0.5), 1.29, pz + Math.sin(rr) * (w * 0.25 - sl * 0.5)], rot: [0, rr, 0] });
+        k.box(w * 0.5 - 0.04, 2.3, 0.03, 'glass', { at: [px + Math.cos(rr) * (w * 0.25 + sl * 0.5), 1.29, pz - Math.sin(rr) * (w * 0.25 + sl * 0.5)], rot: [0, rr, 0] });
+        k.box(w, 0.18, 0.16, 'alu', { at: [px, 2.52, pz], rot: [0, rr, 0] });                                  // door operator head
+        k.box(w, 2.6, 0.03, 'glass', { at: [px, 3.95, pz], rot: [0, rr, 0] }); }
+      else k.box(w, 5.4, 0.04, 'glass', { at: [px, 2.84, pz], rot: [0, -a + Math.PI / 2, 0] });
+      for (const hy of [2.62, 5.62]) k.box(w + 0.1, 0.1, 0.1, 'steel', { at: [px, hy, pz], rot: [0, -a + Math.PI / 2, 0], color: 0x3a3e42 }); }
+    const [ix, iz] = P(-Math.PI / 2, RF - 2.6); k.box(4.2, 4.6, 0.1, 'winWarm', { at: [ix, 2.5, iz] });                  // lit foyer
+    k.box(2.6, 1.05, 0.7, 'timber', { at: [1.0, 0.66, -RF + 1.6] });                                                 // ticket counter
+    for (const sx of [-1.7, -1.1]) k.box(0.45, 1.9, 1.4, 'timber', { at: [sx, 1.1, -RF + 1.9] });                    // gift-shop shelving
+    k.box(3.4, 0.5, 0.06, 'copper', { at: [0, 5.95, -RF - 0.08] });                                                 // name band
+    // forecourt: two benches and a bronze plaque post by the bridge head, a pair of planter bowls
+    for (const s of [-1, 1]) { k.box(1.9, 0.08, 0.5, 'timber', { at: [s * 5.2, 0.6, -9.2], rot: [0, s * 0.5, 0] }); for (const t of [-0.75, 0.75]) k.box(0.08, 0.44, 0.4, 'steel', { at: [s * 5.2 + t * Math.cos(s * 0.5), 0.36, -9.2 - t * Math.sin(s * 0.5)], rot: [0, s * 0.5, 0] });
+      k.cyl(0.7, 0.7, 'limestone', { at: [s * 2.9, 0.49, -11.7], seg: 16 }); }
+    k.box(0.06, 1.0, 0.06, 'steel', { at: [3.0, 0.64, -12.3] }); k.box(0.62, 0.86, 0.05, 'sign', { at: [3.0, 1.15, -12.36], rot: [0.1, 0, 0] });
   }
-  // solid: the tower and its foyer front; the pool ring blocks except the bridge sector
-  cols.push({ circle: [x, z, 6.0] });
-  for (const [rr, cr] of [[10.75, 1.1], [13.25, 1.1]]) for (let i = 0; i < 44; i++) { const a = (i / 44) * Math.PI * 2; if (Math.abs(Math.atan2(Math.sin(a + Math.PI / 2), Math.cos(a + Math.PI / 2))) < 2.6 / rr) continue; cols.push({ circle: [x + Math.cos(a) * rr, z + Math.sin(a) * rr, cr] }); }
-  for (const s of [-1, 1]) cols.push({ poly: [[x + s * 2.0 - 0.08, z - 14.6], [x + s * 2.0 + 0.08, z - 14.6], [x + s * 2.0 + 0.08, z - 9.4], [x + s * 2.0 - 0.08, z - 9.4]] });
-  for (const a of [0.42, Math.PI - 0.42, -0.6, Math.PI + 0.6]) cols.push({ circle: [x + Math.cos(a) * 7.6, z + Math.sin(a) * 7.6, 1.6] });   // the sails' feet
+  k.pop();
+  // the Barrack Square boardwalk the footbridge lands on (OSM wooden footways), with the angled steel pergolas along it
+  { const deck = (a, b, w, perg) => { const L = Math.hypot(b[0] - a[0], b[1] - a[1]), ry = Math.atan2(b[0] - a[0], b[1] - a[1]); k.push((a[0] + b[0]) / 2, heightAt((a[0] + b[0]) / 2, (a[1] + b[1]) / 2), (a[1] + b[1]) / 2, ry);
+      k.box(w, 0.12, L + Math.min(w * 0.5, 2), 'timberDeck', { at: [0, 0.08, 0], r: 0.01 });
+      // slender raked steel shade frames along the outer edge of the boardwalk (grey steel; the red in photos is event lighting), one every 6 m
+      if (perg) for (const pg of [-1, 1]) {
+        for (let d = -L / 2 + 3; d < L / 2 - 2; d += 5.0) {   // portal frames leaning out over each edge, rafter sloping back over the walk
+          k.bar([pg * (w / 2 - 0.4), 0.1, d], [pg * (w / 2 + 0.6), 4.4, d], 0.15, 0.15, 'steel', { color: 0x8a8f94 });
+          k.bar([pg * (w / 2 + 0.6), 4.4, d], [pg * (w / 2 - 2.8), 3.9, d], 0.12, 0.18, 'steel', { color: 0x8a8f94 });
+          k.cyl(0.09, 0.05, 'lantern', { at: [pg * (w / 2 - 1.2), 4.0, d], seg: 8 });
+          if (Math.round((d + L / 2) / 5) % 2 === 0) { k.box(1.8, 0.08, 0.5, 'timber', { at: [pg * (w / 2 - 0.9), 0.55, d + 2.5], rot: [0, Math.PI / 2, 0] }); k.box(0.4, 0.42, 0.08, 'steel', { at: [pg * (w / 2 - 0.9), 0.32, d + 1.8] }); k.box(0.4, 0.42, 0.08, 'steel', { at: [pg * (w / 2 - 0.9), 0.32, d + 3.2] }); } }
+        k.bar([pg * (w / 2 - 2.75), 3.92, -L / 2 + 3], [pg * (w / 2 - 2.75), 3.92, -L / 2 + 3 + 5 * Math.floor((L - 5) / 5)], 0.08, 0.1, 'steel', { color: 0x8a8f94 }); }
+      k.pop(); };
+    const [bx, bz] = W(0, -24.6), [ex, ez] = W(0, -60.0);
+    deck([bx, bz], [ex, ez], 13.0, 1); deck([196.2, -7.5], [228.7, 6.0], 8.0, 0);
+    { const [cx2, cz2] = W(0, 1.5); cols.push({ circle: [cx2, cz2, 6.6] }); }
+    // pool: solid except where the footbridge crosses it; footbridge rails; the shells' feet
+    for (const rr of [13.1, 16.6, 20.1]) for (let i = 0; i <= 30; i++) { const ph = Math.PI - PA + (2 * PA * i) / 30; const lx = Math.sin(ph) * rr, lz = Math.cos(ph) * rr; if (Math.abs(lx) < 2.4) continue; const [wx, wz] = W(lx, lz); cols.push({ circle: [wx, wz, 1.9] }); }
+    for (const s of [-1, 1]) { const q = [[s * 1.87, -21.4], [s * 2.03, -21.4], [s * 2.03, -12.2], [s * 1.87, -12.2]].map(([u, v]) => W(u, v)); cols.push({ poly: q }); }
+    for (const a of [0.42, Math.PI - 0.42, -0.6, Math.PI + 0.6]) { const [wx, wz] = W(Math.cos(a) * 7.6, Math.sin(a) * 7.6); cols.push({ circle: [wx, wz, 1.6] }); }
+  }
+  k.push(x, y, z, YAW);
   const y0 = 0.14;
   const SH = [[5.0, 0], [5.0, 4], [4.9, 12], [4.65, 22], [4.25, 30], [3.65, 38], [2.7, 47], [1.6, 56], [0.55, 65]];
   const R = (h) => { for (let i = 1; i < SH.length; i++) if (h <= SH[i][1]) { const a = SH[i - 1], b = SH[i], t = (h - a[1]) / (b[1] - a[1]); return a[0] + (b[0] - a[0]) * t; } return 0.5; };
+  // the glass shaft stands forward of the shells toward Riverside Drive (fully exposed from the north, only a narrow
+  // glazed slot between fat copper shells from the boardwalk side)
+  k.push(0, 0, 3.0);
   k.add(lathe([[0, 0], ...SH, [0, 65]], { seg: 8, phi0: Math.PI / 8, crease: 20 }), 'teal', { at: [0, y0, 0], occ: false });
+  // the big flared ring at the top of the sails (the bell-chamber balcony)
+  k.add(lathe([[R(31) + 0.05, 30.7], [R(31) + 2.6, 30.95], [R(31) + 2.6, 31.2], [R(31) + 0.05, 31.35]], { seg: 32, crease: 40 }), 'steel', { at: [0, y0, 0] });
   // bell chamber: a lighter glazed band (lit at night)
   k.add(lathe([[R(29.2) + 0.06, 29.2], [R(33.6) + 0.06, 33.6]], { seg: 8, phi0: Math.PI / 8 }), 'glassLight', { at: [0, y0, 0], occ: false });
   // balcony rings low on the shaft, lighter transoms higher up
-  for (let h = 3.4; h < 30; h += 3.6) { const r = R(h); k.add(lathe([[r + 0.02, h - 0.12], [r + 0.55, h - 0.08], [r + 0.55, h + 0.08], [r + 0.02, h + 0.12]], { seg: 8, phi0: Math.PI / 8, crease: 40 }), 'steel', { at: [0, y0, 0], occ: false }); }
+  for (let h = 3.4; h < 30; h += 3.6) { const r = R(h); k.add(lathe([[r + 0.02, h - 0.12], [r + 0.9, h - 0.08], [r + 0.9, h + 0.08], [r + 0.02, h + 0.12]], { seg: 8, phi0: Math.PI / 8, crease: 40 }), 'steel', { at: [0, y0, 0], occ: false }); }
   for (let h = 34; h < 64; h += 2.4) { const r = R(h); k.add(lathe([[r + 0.02, h], [r + 0.12, h + 0.08], [r + 0.02, h + 0.16]], { seg: 8, phi0: Math.PI / 8 }), 'steel', { at: [0, y0, 0], occ: false }); }
   for (let i = 0; i < 8; i++) { const a = Math.PI / 8 + (i / 8) * Math.PI * 2; const pts = []; for (let h = 0; h <= 65; h += 5) { const r = R(h) + 0.04; pts.push([Math.sin(a) * r, y0 + h, Math.cos(a) * r]); } k.add(tube(pts, 0.07, { radial: 4 }), 'steel', { occ: false }); }
   // diagonal lattice on the upper glass (the photographed diamond grid)
@@ -64,6 +107,7 @@ function bellTower(k, cols) {
   // silver needle
   k.add(lathe([[0.62, 0], [0.42, 4], [0.3, 8], [0.18, 12.5], [0.03, 17.5]], { seg: 10 }), 'alu', { at: [0, y0 + 65, 0] });
   for (const h of [2.5, 6, 9.5]) k.cyl(0.62 - h * 0.036, 0.18, 'alu', { at: [0, y0 + 65 + h, 0], seg: 10 });
+  k.pop();
   // copper sails
   for (const az of [Math.PI / 2, -Math.PI / 2]) {
     const south = -Math.sign(az);
@@ -75,6 +119,46 @@ function bellTower(k, cols) {
     }
   }
   k.pop();
+}
+
+function ritzEntrance(k, cols, lamps) {
+  // The Ritz-Carlton arrival (driveway via Barrack Square, around the Bell Tower): a deep cantilevered porte-cochère
+  // with a bronze fascia and a slatted timber soffit full of warm downlights, a double-height glass lobby glowing
+  // behind, Kimberley-sandstone feature walls, a revolving door between two swing doors, granite paving, big bowl
+  // planters with clipped olives, a valet podium and a line of stainless bollards.
+  const [x, z] = PLACES.ritzDoor, YAW = PLACES.ritzYaw, y = heightAt(x, z), cy = Math.cos(YAW), sy = Math.sin(YAW), W = (lx, lz) => [x + lx * cy + lz * sy, z - lx * sy + lz * cy];
+  k.push(x, y, z, YAW);
+  const bronze = 0x3b2c22, CW = 17, CD = 9.5, CH = 5.6;
+  k.box(CW + 6, 0.06, CD + 3, 'granite', { at: [0, 0.03, CD / 2 + 0.6] });                                       // granite arrival court
+  k.box(CW, 0.34, CD, 'canopy', { at: [0, CH + 0.17, CD / 2 + 0.3], r: 0.04 });                                  // canopy slab
+  k.box(CW + 0.12, 0.62, 0.14, 'steel', { at: [0, CH + 0.12, CD + 0.36], color: bronze, r: 0.02 });             // bronze fascia
+  for (const s of [-1, 1]) k.box(0.14, 0.62, CD, 'steel', { at: [s * (CW / 2 + 0.06), CH + 0.12, CD / 2 + 0.3], color: bronze, r: 0.02 });
+  for (let i = 0; i < 40; i++) k.box(0.12, 0.1, CD - 0.4, 'timber', { at: [-CW / 2 + 0.3 + i * ((CW - 0.6) / 39), CH - 0.07, CD / 2 + 0.3] });   // slatted soffit
+  for (let i = 0; i < 6; i++) for (let j = 0; j < 3; j++) k.cyl(0.12, 0.03, 'lantern', { at: [-CW / 2 + 1.6 + i * ((CW - 3.2) / 5), CH - 0.14, 1.8 + j * 3.0], seg: 10 });
+  for (const s of [-1, 1]) { k.cyl(0.22, CH, 'steel', { at: [s * (CW / 2 - 1.2), CH / 2, CD - 0.6], color: bronze, seg: 14 }); const [cx, cz] = W(s * (CW / 2 - 1.2), CD - 0.6); cols.push({ circle: [cx, cz, 0.3] }); }
+  // lobby: glass wall on slim dark mullions, the lit double-height lobby behind it (warm timber + a pendant sculpture)
+  k.box(CW - 1, 7.4, 0.1, 'lobby', { at: [0, 3.8, -0.9] });
+  for (let i = 0; i < 5; i++) k.box(1.2, 7.2, 0.3, 'timber', { at: [-6.4 + i * 3.2, 3.8, -0.7], color: 0x8a6a4a });   // timber blades in the lobby
+  for (let i = 0; i <= 11; i++) k.box(0.08, 7.4, 0.16, 'steel', { at: [-CW / 2 + 0.5 + i * ((CW - 1) / 11), 3.8, 0.14], color: 0x2a2724 });
+  k.box(CW - 1, 0.14, 0.18, 'steel', { at: [0, 3.0, 0.16], color: 0x2a2724 });
+  for (let i = 0; i < 9; i++) k.cyl(0.05 + (i % 3) * 0.03, 1.6 + (i % 4) * 0.5, 'lantern', { at: [-3 + (i % 3) * 3, 5.6 - (i % 4) * 0.25, -2.2 - Math.floor(i / 3) * 0.9], seg: 8 });   // pendant cluster
+  // revolving door drum + two glass swing doors with bronze pulls
+  k.cyl(1.55, 2.7, 'glass', { at: [0, 1.38, 0.9], seg: 24 }); k.cyl(1.62, 0.3, 'steel', { at: [0, 2.85, 0.9], color: bronze, seg: 24 });
+  for (let i = 0; i < 4; i++) k.box(0.04, 2.5, 1.5, 'glass', { at: [Math.sin(i * Math.PI / 2 + 0.4) * 0.75, 1.3, 0.9 + Math.cos(i * Math.PI / 2 + 0.4) * 0.75], rot: [0, i * Math.PI / 2 + 0.4, 0] });
+  { const [rx, rz] = W(0, 0.9); cols.push({ circle: [rx, rz, 1.6] }); }
+  for (const s of [-1, 1]) { k.box(1.8, 2.6, 0.05, 'glass', { at: [s * 2.9, 1.34, 0.3] }); k.box(0.04, 1.2, 0.06, 'steel', { at: [s * 2.25, 1.2, 0.36], color: bronze }); }
+  // Kimberley sandstone feature walls framing the entry
+  for (const s of [-1, 1]) { k.box(2.6, 8.2, 0.9, 'limestone', { at: [s * (CW / 2 + 1.4), 4.1, 0.2], color: 0x9a6a48, r: 0.03 });
+    const q = [[s * (CW / 2 + 0.1), -0.25], [s * (CW / 2 + 2.7), -0.25], [s * (CW / 2 + 2.7), 0.65], [s * (CW / 2 + 0.1), 0.65]].map(([u, v]) => W(u, v)); cols.push({ poly: q }); }
+  // planters: big dark bowls with clipped olive balls, either side of the doors and at the canopy corners
+  for (const [px, pz, r] of [[-5.2, 1.6, 0.9], [5.2, 1.6, 0.9], [-CW / 2 - 1.6, CD - 0.2, 1.3], [CW / 2 + 1.6, CD - 0.2, 1.3]]) {
+    k.cyl(r, 0.9, 'granite', { at: [px, 0.45, pz], seg: 20 }); k.add(lathe([[0, 0], [r * 0.85, 0.35], [r * 0.95, 0.9], [r * 0.7, 1.5], [0, 1.75]], { seg: 22 }), 'hedge', { at: [px, 0.85, pz] });
+    const [wx, wz] = W(px, pz); cols.push({ circle: [wx, wz, r + 0.05] }); }
+  // valet podium + bollards along the kerb
+  k.box(0.7, 1.1, 0.5, 'timber', { at: [CW / 2 - 3.2, 0.55, 2.6] }); k.box(0.78, 0.04, 0.58, 'steel', { at: [CW / 2 - 3.2, 1.12, 2.6], color: bronze });
+  for (let i = 0; i < 9; i++) { const bx = -CW / 2 + 0.6 + i * ((CW - 1.2) / 8); if (Math.abs(bx) < 4) continue; k.cyl(0.11, 0.95, 'alu', { at: [bx, 0.48, CD + 1.1], seg: 10 }); const [wx, wz] = W(bx, CD + 1.1); cols.push({ circle: [wx, wz, 0.15] }); }
+  k.pop();
+  { const [lx, lz] = W(0, 4.5); lamps.push([lx, y, lz]); }
 }
 
 function spanda(k, lamps, cols) {
@@ -230,7 +314,8 @@ function eqJetty(k, lamps, cols) {
   for (let i = -11; i <= 11; i++) k.box(0.32, 0.75, 0.9, 'rubber', { at: [2.55, 0.42, i * 2.05], r: 0.05 });
   for (const zz of [-20, -6, 8, 20]) k.cyl(0.14, 0.45, 'granite', { at: [1.9, DY + 0.22, zz], seg: 10 });
   // guide piles through the pontoon + the canopy's concrete pylons in the water on the quay side
-  for (const zz of [-17, 17]) { k.cyl(0.36, 6, 'steel', { at: [-2.75, 0.8, zz], seg: 14, color: 0x9aa0a6 }); k.cyl(0.42, 0.15, 'steel', { at: [-2.75, 3.8, zz], seg: 14 }); k.box(0.7, 0.5, 1.2, 'steel', { at: [-2.45, 0.6, zz], r: 0.03, color: 0x6a7076 }); }   // guide piles outside the deck, with the pontoon's pile collars
+  // (photos: black guide piles with white conical caps standing ~4 m proud of the deck along the quay side)
+  for (const zz of [-17, 17, -5.5, 5.5]) { k.cyl(0.42, 7.6, 'granite', { at: [-2.75, 1.2, zz], seg: 18 }); k.add(lathe([[0.44, 0], [0.05, 0.62], [0, 0.64]], { seg: 18 }), 'white', { at: [-2.75, 5.0, zz] }); k.box(0.7, 0.5, 1.2, 'steel', { at: [-2.45, 0.6, zz], r: 0.03, color: 0x6a7076 }); }   // guide piles outside the deck, with the pontoon's pile collars
   const COLS = [-21, -14, -7, 0, 7, 14, 21];
   for (const zz of COLS) { k.cyl(0.55, 3.2, 'concrete', { at: [-3.4, -0.9, zz], seg: 16 }); k.cyl(0.6, 0.12, 'concrete', { at: [-3.4, 0.76, zz], seg: 16 }); }
   // raked twin steel columns (blue) up to a longitudinal box beam; cantilever arms out over the berth
@@ -768,7 +853,7 @@ function bhpSign() {
 export function create(G, { mats }) {
   const k = new Kit();
   const lamps = [], colliders = [], footprints = [];
-  bellTower(k, colliders); spanda(k, lamps, colliders); const bridge = eqBridge(k); firstContact(k); kiosk(k); eqJetty(k, lamps, colliders); barrackJetty(k);
+  bellTower(k, colliders); ritzEntrance(k, colliders, lamps); spanda(k, lamps, colliders); const bridge = eqBridge(k); firstContact(k); kiosk(k); eqJetty(k, lamps, colliders); barrackJetty(k);
   // Mends St precinct in its own meshes: culled by frustum and by distance on phones (1.3 km from the Quay)
   const km = new Kit(); footprints.push(mendsJetty(km, lamps, colliders)); connectSouth(km, colliders, lamps);
   narrows(k); oldMill(k); warMemorial(k); brookfieldCrown(k);
@@ -791,7 +876,10 @@ export function create(G, { mats }) {
     for (let y = 0; y < 128; y += 8) for (let x = 0; x < 128; x += 8) { const r = 1.2 + 2.2 * (0.5 + 0.5 * Math.sin((x + y * 0.6) * 0.07)); g.beginPath(); g.arc(x + 4 + (y % 16 ? 4 : 0), y + 4, r, 0, Math.PI * 2); g.fill(); }
     const t = new CanvasTexture(c); t.colorSpace = SRGBColorSpace; t.wrapS = t.wrapT = RepeatWrapping; t.repeat.set(0.8, 0.8); return t; })();
   const etfe = new MeshStandardMaterial({ map: dots, color: 0xffffff, roughness: 0.3, metalness: 0, transparent: true, opacity: 0.8, side: DoubleSide, depthWrite: false, vertexColors: true });
-  const group = k.build({ ...mats, lantern, winWarm, spandaWhite, etfe });
+  const lobby = new MeshStandardMaterial({ color: 0x3a2a1c, emissive: new Color(1.0, 0.78, 0.52), emissiveIntensity: 0.85, roughness: 0.6 });
+  (G.nightMats ||= []).push({ mat: lobby, day: 0.85, night: 1.6 });
+  const poolWater = new MeshStandardMaterial({ color: 0x0f2a33, roughness: 0.12, metalness: 0.1, envMapIntensity: 0.6 });
+  const group = k.build({ ...mats, lantern, winWarm, spandaWhite, etfe, lobby, poolWater });
   km.bakeAO({ radius: 0.6, samples: 8, strength: 0.6, ground: 2.8 });
   // Connect South canopies: satin-painted folded plate (Dulux Weathermax), perforated plate (alpha-tested hole grid, the holes
   // also cut the shadow), black crocheted yarn; the canopies are floodlit from below at night

@@ -113,7 +113,9 @@ export const PLACES = {
   eqJetty: [15, -127],                      // Elizabeth Quay ferry terminal: pontoon along the inlet's west shore
   eqJettyDir: [0.26, -0.966],               // pontoon axis (south → north)
   ferryDock: [19.8, -122.3],                    // ferry centre when berthed (bow north, along the pontoon)
-  bellTower: [214, -24],                    // -31.958903, 115.858243 (Barrack Square)
+  bellTower: [222.5, -29.5],                // OSM outline centroid (way 'The Bell Tower', Barrack Square)
+  bellYaw: 2.783,
+  ritzDoor: [217.5, -85.3], ritzYaw: -0.422,   // Ritz-Carlton arrival: south face, driveway off Barrack Square ("around the Bell Tower")                           // kit yaw: the glazed entrance slot faces SSW onto the timber footbridge (OSM 218.2,-18 → 214.7,-9.2)
   barrackJetty: [190, 60],
   mendsJetty: [-210, 1338],                 // Mends Street Jetty: shore end (OSM)
   mendsHead: [-186, 1262],                  // jetty head
@@ -127,6 +129,9 @@ export const PLACES = {
   lizard: [-225.9, 1340.7],                 //   1431651034): the numbat toward Mends St, the frilled-neck lizard at the jetty foot
 };
 
+
+// OSM highway=traffic_signals nodes (Riverside Drive / Barrack Street / Barrack Square, The Esplanade, St Georges Tce)
+export const SIGNALS = [[218.5, -60.7], [257.4, -53.4], [251.0, -86.5], [221.3, -62.3], [256.8, -66.1], [252.5, -55.1], [295.7, -253.4], [296.1, -225.4], [313.1, -262.1], [209.8, -277.2], [197.5, -273.1]];
 
 // Named zones for the location toast (first match wins)
 export const ZONES = [

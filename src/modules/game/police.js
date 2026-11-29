@@ -7,6 +7,21 @@ import { Character } from './character.js';
 import { POLICE } from './avatars.js';
 import { isLand, heightAt, ROADS } from '../../map.js';
 import { groundAt } from './player.js';
+import { Group, Mesh, BoxGeometry, MeshStandardMaterial, Vector3 } from 'three';
+
+// a service pistol (Glock-style: slide, frame, grip, trigger guard): drawn and aimed two-handed, holstered on the
+// right hip otherwise. Kept as a child of the officer's root and posed from the hand bones every frame.
+const gunMat = new MeshStandardMaterial({ color: 0x15161a, roughness: 0.45, metalness: 0.6 });
+function pistolMesh() {
+  const g = new Group();
+  const slide = new Mesh(new BoxGeometry(0.028, 0.03, 0.19), gunMat); slide.position.set(0, 0.022, 0.07);
+  const frame = new Mesh(new BoxGeometry(0.026, 0.02, 0.16), gunMat); frame.position.set(0, 0.0, 0.06);
+  const grip = new Mesh(new BoxGeometry(0.028, 0.1, 0.045), gunMat); grip.position.set(0, -0.045, 0.0); grip.rotation.x = -0.28;
+  const guard = new Mesh(new BoxGeometry(0.01, 0.01, 0.04), gunMat); guard.position.set(0, -0.02, 0.045);
+  g.add(slide, frame, grip, guard); g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+  return g;
+}
+const _gv = new Vector3(), _gv2 = new Vector3(), _aimP = new Vector3();
 
 export function createPolice(G, { avatars, M, BM, col, sea, traffic, peds, fx, getPlayer, events }) {
   const W = { stars: 0, heat: 0, searchT: 0, seen: true, cars: [], cops: [], boats: [], spawnT: 0, lastSeen: { x: 0, z: 0 }, flash: 0, locked: false };
@@ -35,9 +50,12 @@ export function createPolice(G, { avatars, M, BM, col, sea, traffic, peds, fx, g
   function spawnCop(x, z, car) {
     const ch = new Character(G, avatars.instance(POLICE[W.cops.length % POLICE.length]));
     G.scene.add(ch.root); ch.root.position.set(x, groundAt(x, z).y, z);
-    const cop = { ch, car, yaw: 0, speed: 0, shootT: 1 + Math.random(), arrestT: 0 };
+    const gun = pistolMesh(); ch.root.add(gun);
+    // out of the car: a beat at the door, then the chase; strafing side picked per officer
+    const cop = { ch, car, gun, yaw: 0, speed: 0, shootT: 1.2 + Math.random(), arrestT: 0, doorT: 0.5 + Math.random() * 0.4, strafe: Math.random() < 0.5 ? 1 : -1, strafeT: 0, engaged: 0 };
     W.cops.push(cop); return cop;
   }
+  W.debugCop = (x, z) => spawnCop(x, z, null);
   function spawnBoat(pl) {
     // launch from Barrack Street Jetty or from further along Perth Water, out of sight
     const opts = [[240, 220], [-260, 300], [300, 600], [-420, 820], [0, 900]];
@@ -108,37 +126,61 @@ export function createPolice(G, { avatars, M, BM, col, sea, traffic, peds, fx, g
       c.update(dt);
       if (Math.abs(c.speed) > 2.5) peds.hitByVehicle(c);
     }
-    // ---- officers on foot: chase, arrest if close, shoot from 2 stars
+    // ---- officers on foot: chase at a sprint; inside 30 m with a clear line at 2+ stars they stop, draw, square up
+    // two-handed and fire aimed shots (the draw is the player's warning), side-stepping between shots; close in on a
+    // player on foot to grab and cuff (BUSTED). Knocked-down officers fall like anyone else.
     for (let i = W.cops.length - 1; i >= 0; i--) {
       const cop = W.cops[i], ch = cop.ch, pos = ch.position;
       const d = Math.hypot(pos.x - px, pos.z - pz);
       if (W.stars === 0 || d > 220) {
         if (d > 120) { G.scene.remove(ch.root); W.cops.splice(i, 1); continue; }
       }
-      if (ch.state !== 'ok') { ch.update(dt, groundAt(pos.x, pos.z, pos.y).y); continue; }
-      let target = 0;
+      if (ch.state !== 'ok') { ch.update(dt, groundAt(pos.x, pos.z, pos.y).y); cop.gun.visible = false; continue; }
+      cop.gun.visible = true;
+      let target = 0, side = 0;
+      ch.reachAt = null; ch.aimTarget = 0; ch.aimAt = null;
       if (W.stars > 0) {
         const want = Math.atan2(px - pos.x, pz - pos.z);
-        cop.yaw += Math.atan2(Math.sin(want - cop.yaw), Math.cos(want - cop.yaw)) * Math.min(1, 6 * dt);
-        target = pl.vehicle ? (d > 6 ? 5.5 : 0) : d > 1.3 ? (d > 10 ? 5.6 : 3.2) : 0;
-        // arrest: close to a pedestrian player who isn't sprinting away
-        if (!pl.vehicle && d < 1.6 && !pl.swimming) { cop.arrestT += dt; if (cop.arrestT > 1.1 && pl.speed < 4.5) events.onBusted?.(); } else cop.arrestT = Math.max(0, cop.arrestT - dt);
-        // shoot
-        cop.shootT -= dt;
-        if (W.stars >= 2 && d < 32 && d > 3 && cop.shootT <= 0 && col.segment(pos.x, pos.z, px, pz, 1e9, 2) >= 1) {
-          cop.shootT = 0.9 + Math.random() * 0.8; target = 0;
-          const muzzle = { x: pos.x + Math.sin(cop.yaw) * 0.5, y: pos.y + 1.4, z: pos.z + Math.cos(cop.yaw) * 0.5 };
-          fx.muzzle?.(muzzle, { x: Math.sin(cop.yaw), y: 0, z: Math.cos(cop.yaw) }, 'pistol', { light: true });
-          events.onShot?.(muzzle, d);
-          if (Math.random() < 0.38 - d * 0.006 + W.stars * 0.03) events.onPlayerHit?.(pl.vehicle ? 3 : 7 + Math.random() * 5);
+        cop.yaw += Math.atan2(Math.sin(want - cop.yaw), Math.cos(want - cop.yaw)) * Math.min(1, 7 * dt);
+        if ((cop.doorT -= dt) > 0) target = 0;   // stepping out of the car
+        else {
+          const los = col.segment(pos.x, pos.z, px, pz, 1e9, 2) >= 1;
+          const engage = W.stars >= 2 && d < 30 && d > 3.5 && los && !pl.swimming;
+          cop.engaged = engage ? Math.min(1, cop.engaged + dt * 2) : Math.max(0, cop.engaged - dt * 1.5);
+          if (engage) {
+            ch.aimTarget = 1; _aimP.set(px, (pl.vehicle ? pl.vehicle.y + 0.9 : pl.y + 1.25), pz); ch.aimAt = _aimP;
+            // side-step between shots, slow advance when far
+            cop.strafeT -= dt; if (cop.strafeT <= 0) { cop.strafeT = 1.2 + Math.random() * 1.6; cop.strafe = Math.random() < 0.35 ? 0 : (Math.random() < 0.5 ? 1 : -1); }
+            side = cop.strafe * 1.1; target = d > 18 ? 1.2 : 0;
+            cop.shootT -= dt;
+            if (ch.aimW > 0.85 && cop.shootT <= 0) {
+              cop.shootT = 0.55 + Math.random() * 0.7 - W.stars * 0.05; ch.aimKick = 1;
+              const hb = ch.bones.Bip01_R_Hand, m = hb ? hb.getWorldPosition(_gv) : _gv.set(pos.x, pos.y + 1.4, pos.z);
+              const dx = px - m.x, dz = pz - m.z, dl = Math.hypot(dx, dz) || 1, muzzle = { x: m.x + dx / dl * 0.2, y: m.y + 0.03, z: m.z + dz / dl * 0.2 };
+              fx.muzzle?.(muzzle, { x: dx / dl, y: 0, z: dz / dl }, 'pistol', { light: true });
+              events.onShot?.(muzzle, d);
+              if (Math.random() < 0.34 - d * 0.006 + W.stars * 0.03) events.onPlayerHit?.(pl.vehicle ? 3 : 7 + Math.random() * 5);
+            }
+          } else {
+            target = pl.vehicle ? (d > 6 ? 5.6 : 0) : d > 1.3 ? (d > 9 ? 6.0 : d > 3.5 ? 4.2 : 2.0) : 0;
+            // arrest: hands on a pedestrian player who isn't sprinting away
+            if (!pl.vehicle && d < 2.4 && !pl.swimming) { const hb = pl.ch?.bones?.Bip01_Spine2; ch.reachAt = hb ? hb.getWorldPosition(_gv2) : _gv2.set(px, pl.y + 1.2, pz); }
+          }
         }
+        if (!pl.vehicle && d < 1.6 && !pl.swimming) { cop.arrestT += dt; if (cop.arrestT > 1.1 && pl.speed < 4.5) events.onBusted?.(); } else cop.arrestT = Math.max(0, cop.arrestT - dt);
       }
       cop.speed += (target - cop.speed) * Math.min(1, 5 * dt);
-      let nx = pos.x + Math.sin(cop.yaw) * cop.speed * dt, nz = pos.z + Math.cos(cop.yaw) * cop.speed * dt;
-      const c = col.circleVsWorld(nx, nz, 0.3); if (c.hit) { nx = c.x; nz = c.z; }
+      cop.side = (cop.side || 0) + (side - (cop.side || 0)) * Math.min(1, 4 * dt);
+      const sx = Math.cos(cop.yaw), sz = -Math.sin(cop.yaw);
+      let nx = pos.x + Math.sin(cop.yaw) * cop.speed * dt + sx * cop.side * dt, nz = pos.z + Math.cos(cop.yaw) * cop.speed * dt + sz * cop.side * dt;
+      const c = col.circleVsWorld(nx, nz, 0.3); if (c.hit) { nx = c.x; nz = c.z; cop.strafe = -cop.strafe; }
       if (groundAt(nx, nz, pos.y).water) { nx = pos.x; nz = pos.z; }
-      pos.x = nx; pos.z = nz; ch.speed = cop.speed; ch.root.rotation.y = cop.yaw;
+      pos.x = nx; pos.z = nz; ch.speed = Math.hypot(cop.speed, cop.side); ch.root.rotation.y = cop.yaw;
       ch.update(dt, groundAt(nx, nz, pos.y).y);
+      // pistol: in the right hand while aiming, on the right hip otherwise
+      const hb = ch.bones.Bip01_R_Hand;
+      if (ch.aimW > 0.3 && hb) { hb.getWorldPosition(_gv); ch.root.worldToLocal(_gv); cop.gun.position.copy(_gv); cop.gun.position.z += 0.04; cop.gun.rotation.set(-0.08 * ch.aimKick - 0.04, 0, 0); }
+      else { cop.gun.position.set(-0.2, 0.93, -0.02); cop.gun.rotation.set(Math.PI / 2 + 0.1, 0, 0); }
     }
     // ---- water police: intercept + ram the player's boat
     for (let i = W.boats.length - 1; i >= 0; i--) {

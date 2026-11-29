@@ -12,7 +12,7 @@ class Kit extends BaseKit {
   bar(a, b, w, h, mat, o = {}) { return super.bar(a, b, w, h, mat, { step: 1e9, r: 0.002, ...o }); }
 }
 import { rngFrom } from '../../cookbook/geo/noise.js';
-import { heightAt, isLand, ROADS } from '../../map.js';
+import { heightAt, isLand, ROADS, SIGNALS } from '../../map.js';
 
 const M = (x, y, z, ry = 0, s = 1) => new Matrix4().compose(new Vector3(x, y, z), new Quaternion().setFromEuler(new Euler(0, ry, 0)), new Vector3(s, s, s));
 // instanced per 250 m cell so the camera culls by frustum and distance (CELLS: hidden past ~380 m)
@@ -114,7 +114,8 @@ export function create(G, { mats, footprints = [], colliders = [] }) {
   const bus = canvasTex(64, 80, (g, w, h) => { g.fillStyle = '#0a5c3a'; g.fillRect(0, 0, w, h); g.fillStyle = '#fff'; g.font = 'bold 30px sans-serif'; g.textAlign = 'center'; g.fillText('🚌', w / 2, 40); g.font = 'bold 13px sans-serif'; g.fillText('BUS STOP', w / 2, 66); });
   const lens = (c, e) => { const m = std(c, 0.15, 0, { emissive: new Color(...e), emissiveIntensity: 1 }); return m; };
   const LM = { ...mats,
-    sigPole: std(0x3b3e40, 0.55, 0.6), sigBody: std(0x121314, 0.6, 0.1), yellow: std(0xe6b416, 0.5),
+    sigPole: std(0xd2a21c, 0.5, 0.2),   // Perth signal posts are painted yellow (photo: Riverside Dr at the Bell Tower)
+    sigBody: std(0x121314, 0.6, 0.1), yellow: std(0xe6b416, 0.5),
     lensR: lens(0x200404, [1.0, 0.06, 0.03]), lensA: lens(0x1a1004, [0.0, 0.0, 0.0]), lensG: lens(0x041a10, [0.02, 1.0, 0.45]),
     pedLamp: lens(0x080808, [1.0, 0.2, 0.1]), signFace: std(0x1d4f8c, 0.4, 0.2),
     binGreen: std(0x1f3a2a, 0.45, 0.25), steelDark: std(0x2a2c2e, 0.45, 0.7), reflect: std(0xd8d8d0, 0.2, 0.3, { emissive: new Color(0.25, 0.25, 0.22), emissiveIntensity: 0.3 }),
@@ -154,7 +155,7 @@ export function create(G, { mats, footprints = [], colliders = [] }) {
   const sigShort = [], sigLong = [];
   for (const j of junctions) {
     const maxW = Math.max(...j.legs.map((l) => l.w));
-    const big = j.legs.filter((l) => l.w >= 7).length >= 3;
+    const big = j.legs.filter((l) => l.w >= 7).length >= 3 || SIGNALS.some(([sx, sz]) => Math.hypot(sx - j.p[0], sz - j.p[1]) < 12);
     if (!big) continue;
     for (const l of j.legs) {
       if (l.oneway && l.dir === 1) continue;   // traffic leaves the junction along this one-way leg
@@ -165,6 +166,20 @@ export function create(G, { mats, footprints = [], colliders = [] }) {
       const yaw = Math.atan2(dx, dz);
       (l.w > 10 ? sigLong : sigShort).push(M(x, heightAt(x, z), z, yaw)); take(x, z);
       colliders.push({ circle: [x, z, 0.22] });
+    }
+  }
+  // signalised crossings away from junctions (OSM traffic_signals nodes): a post on each kerb facing its traffic
+  for (const [sx, sz] of SIGNALS) {
+    if (junctions.some((j) => Math.hypot(j.p[0] - sx, j.p[1] - sz) < 12)) continue;
+    let best = null, bd = 9; for (const r of streets) for (let i = 0; i < r.pts.length - 1; i++) { const a = r.pts[i], b = r.pts[i + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+      const t = Math.max(0, Math.min(1, ((sx - a[0]) * (b[0] - a[0]) + (sz - a[1]) * (b[1] - a[1])) / (L * L))), px = a[0] + (b[0] - a[0]) * t, pz = a[1] + (b[1] - a[1]) * t, d = Math.hypot(px - sx, pz - sz);
+      if (d < bd) { bd = d; best = { px, pz, tx: (b[0] - a[0]) / L, tz: (b[1] - a[1]) / L, r }; } }
+    if (!best) continue;
+    for (const s of (best.r.oneway ? [1] : [1, -1])) {   // traffic along s*t keeps left: its kerb is on the left of s*t
+      const tx = best.tx * s, tz = best.tz * s, lx = tz, lz = -tx, off = best.r.w / 2 + 0.9;
+      const x = best.px - tx * 3 + lx * off, z = best.pz - tz * 3 + lz * off;
+      if (!isLand(x, z) || inFoot(x, z, 0.4)) continue;
+      (best.r.w > 10 ? sigLong : sigShort).push(M(x, heightAt(x, z), z, Math.atan2(-tx, -tz))); take(x, z); colliders.push({ circle: [x, z, 0.22] });
     }
   }
   group.add(instanced(signalKit(4.6), LM, sigShort, 'signals-s'), instanced(signalKit(7.2), LM, sigLong, 'signals-l'));

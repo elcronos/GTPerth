@@ -88,11 +88,18 @@
 
 <div id="boot" class="ui boot">
   <div class="boot-art"></div>
-  <div class="boot-wm"><span class="wm-small">GRAND THEFT</span><span class="wm-big">PERTH</span></div>
-  <div class="boot-tip">TIP: Perth drives on the left. The Transperth ferry crosses to Mends Street in about seven minutes &mdash; you can do it faster.</div>
-  <div class="boot-msg">Loading</div>
-  <div class="boot-bar"><i></i></div>
+  <div class="boot-grain"></div>
+  <div class="boot-top"><span class="boot-loc">Perth Water</span><span class="boot-sep"></span><span class="boot-sub">Western Australia</span></div>
+  <div class="boot-main">
+    <div class="boot-wm"><span class="wm-small">Grand Theft</span><span class="wm-big">PERTH</span><span class="wm-rule"></span></div>
+    <div class="boot-card"><div class="boot-card-k">Tip</div><div class="boot-tip">Perth drives on the left. The Transperth ferry crosses to Mends Street in about seven minutes &mdash; you can do it faster.</div></div>
+  </div>
+  <div class="boot-foot">
+    <div class="boot-prog"><div class="boot-row"><span class="boot-msg">Loading</span><span class="boot-pct">0%</span></div><div class="boot-bar"><i></i></div></div>
+    <div class="boot-spin" aria-hidden="true"><svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="19"/><circle class="arc" cx="24" cy="24" r="19"/></svg></div>
+  </div>
 </div>
+<script>(function(){var T=["Perth drives on the left. The Transperth ferry crosses to Mends Street in about seven minutes \u2014 you can do it faster.","The Bell Tower holds the Swan Bells: twelve of them rang at St Martin-in-the-Fields, London, for centuries.","Stay out of the river \u2014 Perth Water is deep at the quay walls. Ferries and jetties are your way across.","Push your luck and the WAPOL patrols will come for you. Lose them in the back streets of the CBD.","Barrack Street jetty runs ferries to South Perth around the clock in this version of Perth.","Hold the sprint key to run. Walk up to a car and press the action key to take it."],i=0,el=document.querySelector('#boot .boot-tip'),bar=document.querySelector('#boot .boot-bar>i'),pct=document.querySelector('#boot .boot-pct');if(el)setInterval(function(){i=(i+1)%T.length;el.classList.add('out');setTimeout(function(){el.textContent=T[i];el.classList.remove('out')},420)},6500);if(bar&&pct&&window.MutationObserver)new MutationObserver(function(){pct.textContent=Math.round(parseFloat(bar.style.width)||0)+'%'}).observe(bar,{attributes:true,attributeFilter:['style']});})();</script>
 <noscript><p class="noscript">This game needs JavaScript and WebGL2.</p></noscript>
 <script>/*SCRIPT*/</script>
 </body>

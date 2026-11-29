@@ -179,17 +179,28 @@ export function createAttractions(G, { mats, colliders, lamps }) {
     jets.geometry.setAttribute('aId', new InstancedBufferAttribute(ids, 1)); jets.frustumCulled = false; group.add(jets); }
   for (const [ax, az] of [[-8, -4], [8, -4], [-8, 4], [8, 4]]) { const v = new Vector3(ax, 0, az).applyAxisAngle(new Vector3(0, 1, 0), ry); lamps.push([wx + v.x, y0, wz + v.z]); }
 
-  // Bell Tower lettering: the name on the bronze band over the foyer, and the opening-hours / closed sign by the bridge
-  { const [bx, bz] = PLACES.bellTower, by = heightAt(bx, bz);
-    const label = (w, h, draw, pw, ph, at, rx = 0) => { const t = canvas(w, h, draw); const m = new Mesh(new PlaneGeometry(pw, ph), new MeshStandardMaterial({ map: t, roughness: 0.5, metalness: 0.2, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 0.15 }));
-      m.position.set(bx + at[0], by + at[1], bz + at[2]); m.rotation.set(rx, Math.PI, 0); group.add(m); return m; };
+  // Bell Tower lettering (kit-local positions rotated by the tower yaw): the name band high in the entrance slot, the
+  // OPEN light box over the sliding doors, and the opening-hours plaque at the footbridge head
+  { const [bx, bz] = PLACES.bellTower, by = heightAt(bx, bz), YAW = PLACES.bellYaw, cy = Math.cos(YAW), sy = Math.sin(YAW);
+    const label = (w, h, draw, pw, ph, at, rx = 0, glow = 0.15) => { const t = canvas(w, h, draw); const m = new Mesh(new PlaneGeometry(pw, ph), new MeshStandardMaterial({ map: t, roughness: 0.5, metalness: 0.2, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: glow }));
+      m.position.set(bx + at[0] * cy + at[2] * sy, by + at[1], bz - at[0] * sy + at[2] * cy); m.rotation.set(rx, YAW + Math.PI, 0, 'YXZ'); group.add(m); return m; };
     label(1024, 128, (c, w, h) => { c.fillStyle = '#5a2a16'; c.fillRect(0, 0, w, h); c.fillStyle = '#f2d9a8'; c.font = '600 78px Georgia, serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('T H E   B E L L   T O W E R', w / 2, h / 2 + 4); },
-      3.5, 0.4, [0, 4.15, -5.6 - 0.14]);
+      3.3, 0.42, [0, 5.95, -5.6 - 0.12]);
+    const open = label(512, 160, (c, w, h) => { c.fillStyle = '#3a0d0a'; c.fillRect(0, 0, w, h); c.strokeStyle = '#ff6a4a'; c.lineWidth = 6; c.strokeRect(10, 10, w - 20, h - 20); c.fillStyle = '#ffe4d0'; c.textAlign = 'center'; c.textBaseline = 'middle';
+      c.font = 'bold 86px sans-serif'; c.fillText('OPEN', w / 2, 70); c.font = '28px sans-serif'; c.fillText('Open daily from 10am', w / 2, 128); }, 1.5, 0.47, [0, 3.0, -5.6 - 0.1], 0, 0.9);
+    (G.nightMats ||= []).push({ mat: open.material, day: 0.9, night: 1.6 });
     label(512, 720, (c, w, h) => { c.fillStyle = '#0d3b2a'; c.fillRect(0, 0, w, h); c.fillStyle = '#fff'; c.textAlign = 'center'; c.font = 'bold 54px sans-serif'; c.fillText('THE BELL TOWER', w / 2, 90);
-      c.font = '34px sans-serif'; c.fillStyle = '#cfe8dc'; ['Swan Bells · Barrack Square', '', 'Open daily', '10:00 – 16:00', '', 'Bell ringing', 'Sat & Sun 12:00'].forEach((l, i) => c.fillText(l, w / 2, 170 + i * 50));
-      c.fillStyle = '#c8202a'; c.fillRect(30, 560, w - 60, 110); c.fillStyle = '#fff'; c.font = 'bold 60px sans-serif'; c.fillText('CLOSED', w / 2, 635); },
-      0.66, 0.94, [2.6, 1.1, -14.94], -0.1);
+      c.font = '34px sans-serif'; c.fillStyle = '#cfe8dc'; ['Swan Bells · Barrack Square', '', 'Open daily', '10:00 – 16:00', 'last entry 15:45', '', 'Bell ringing', 'Thu, Sat & Sun 12:00'].forEach((l, i) => c.fillText(l, w / 2, 170 + i * 50));
+      c.fillStyle = '#1f6b4e'; c.fillRect(30, 590, w - 60, 90); c.fillStyle = '#fff'; c.font = 'bold 46px sans-serif'; c.fillText('ENTRY  →', w / 2, 650); },
+      0.6, 0.84, [3.0, 1.15, -12.39], -0.1);
   }
+  // The Ritz-Carlton name on the porte-cochère fascia (cream serif on bronze, softly backlit at night)
+  { const [rx, rz] = PLACES.ritzDoor, ry = heightAt(rx, rz), YAW = PLACES.ritzYaw, cy = Math.cos(YAW), sy = Math.sin(YAW);
+    const t = canvas(2048, 128, (c, w, h) => { c.fillStyle = '#4a321e'; c.fillRect(0, 0, w, h); c.fillStyle = '#f3e6cc'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = '500 84px Georgia, "Times New Roman", serif';
+      c.fillText('T H E    R I T Z - C A R L T O N', w / 2, h / 2 + 4); });
+    const m = new Mesh(new PlaneGeometry(9.6, 0.6), new MeshStandardMaterial({ map: t, roughness: 0.4, metalness: 0.35, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 0.1 }));
+    const lx = 0, lz = 9.5 + 0.45; m.position.set(rx + lx * cy + lz * sy, ry + 5.72, rz - lx * sy + lz * cy); m.rotation.y = YAW; group.add(m);
+    (G.nightMats ||= []).push({ mat: m.material, day: 0.1, night: 0.8 }); }
   G.on('update', (dt, t) => {
     carousel.rotation.y -= dt * 0.42;   // ~6 rpm
     for (const b of bob) b.position.y = 1.5 + 0.2 * Math.sin(t * 2.6 + b.userData.ph * TAU);

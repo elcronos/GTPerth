@@ -63,7 +63,8 @@ if (!/@license|MIT/.test(js.slice(-4000))) js += '\n/*! three.js r180 — Copyri
 
 const cssPath = path.join(here, 'src/ui/ui.css');
 const fontsPath = path.join(here, 'src/ui/fonts.css');
-const cssSrc = (existsSync(fontsPath) ? readFileSync(fontsPath, 'utf8') : '') + (existsSync(cssPath) ? readFileSync(cssPath, 'utf8') : '');
+const artPath = path.join(here, 'src/ui/keyart.css');
+const cssSrc = (existsSync(fontsPath) ? readFileSync(fontsPath, 'utf8') : '') + (existsSync(cssPath) ? readFileSync(cssPath, 'utf8') : '') + (existsSync(artPath) ? readFileSync(artPath, 'utf8') : '');
 const css = (await transform(cssSrc, { loader: 'css', minify: !readable })).code;
 let html = readFileSync(path.join(here, 'template.html'), 'utf8');
 if (!html.includes('/*CSS*/') || !html.includes('/*SCRIPT*/')) fail('template.html must contain /*CSS*/ and /*SCRIPT*/ slots');

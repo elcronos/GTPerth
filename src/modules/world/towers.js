@@ -3,7 +3,7 @@
 // Heights from CTBUH / Wikipedia; positions from coordinates (see map.js) and street layout.
 import { OSM_BUILDINGS } from '../../osm_data.js';
 import { ShapeUtils, Vector2, BufferGeometry, Float32BufferAttribute, Mesh } from 'three';
-import { heightAt } from '../../map.js';
+import { heightAt, isLand } from '../../map.js';
 import { rngFrom } from '../../cookbook/geo/noise.js';
 
 // ---------------------------------------------------------------- footprints (local, CCW seen from above)
@@ -267,10 +267,13 @@ const NAMED_STYLE = [
 // "sibling" towers in pink / rose-gold mirrored glass over a Kimberley-sandstone podium; One The Esplanade (Chevron,
 // 29 fl, 133 m) is a glass curtain wall on a light GRC podium; Nine The Esplanade (19 fl) has fluted external aluminium
 // mullions; EQ West (52 + 25 fl) is still being finished. Keyed by OSM building id; tower parts carry a height.
-const SANDSTONE = [0.52, 0.29, 0.17];   // Kimberley sandstone (warm ochre-red)
+const SANDSTONE = [0.52, 0.29, 0.17];
+const RITZ_OUTLINE = [[251.0, -135.1], [226.6, -81.2], [190.3, -97.5], [176.3, -100.5], [178.0, -108.8], [179.5, -108.4], [183.6, -128.2], [185.8, -127.7], [189.6, -145.8], [196.0, -159.9]];   // OSM 'The Ritz-Carlton' (its podium parts carry no name)   // Kimberley sandstone (warm ochre-red)
 const OSM_FIX = {
-  w843411863: (b) => (b.h ? { h: 103, fh: 3.65, pw: 1.3, style: 'curtain', glass: [0.40, 0.21, 0.20], frame: [0.42, 0.28, 0.25] } : { style: 'punched', frame: SANDSTONE, glass: GL.dark, pw: 5.5, fh: 4.4 }),
-  w1122262507: (b) => (b.h ? { h: 93, fh: 3.3, pw: 1.3, style: 'curtain', glass: [0.35, 0.24, 0.16], frame: [0.40, 0.31, 0.23] } : { style: 'punched', frame: SANDSTONE, glass: GL.dark, pw: 5.5, fh: 4.2 }),
+  // Ritz-Carlton: highly reflective dark glass (reads deep sky-blue from the river, bronze at sunset) on a podium of dark
+  // bronze framing with timber screens (photo: Commons 'Ritz-Carlton Perth from the river')
+  w843411863: (b) => (b.h ? { h: 103, fh: 3.65, pw: 1.3, style: 'curtain', glass: [0.11, 0.14, 0.2], frame: [0.2, 0.2, 0.22] } : { style: 'punched', frame: [0.2, 0.15, 0.11], glass: GL.dark, pw: 3.2, fh: 4.4 }),
+  w1122262507: (b) => (b.h ? { h: 93, fh: 3.3, pw: 1.3, style: 'curtain', glass: [0.12, 0.15, 0.2], frame: [0.22, 0.22, 0.24] } : { style: 'punched', frame: SANDSTONE, glass: GL.dark, pw: 5.5, fh: 4.2 }),
   w1134731944: () => ({ style: 'curtain', glass: [0.10, 0.14, 0.19], frame: [0.46, 0.48, 0.50], pw: 1.5, fh: 4.4 }),
   w1134731945: () => ({ h: 15, style: 'punched', frame: [0.58, 0.56, 0.52], glass: GL.dark, pw: 3.0, fh: 4.6 }),
   w1566514457: () => ({ h: 82, name: 'Nine The Esplanade', style: 'fins', frame: [0.56, 0.57, 0.58], glass: [0.12, 0.17, 0.22], pw: 1.5, fh: 4.1 }),
@@ -320,6 +323,9 @@ export function osmBuildings(rng) {
       else if (sp) h = 7 + r() * 8;
       else { const d = Math.hypot((cx - CBD[0]) * 0.8, cz - CBD[1]); h = area < 160 ? 7 + r() * 6 : 9 + r() * 14 + Math.exp(-d / 300) * r() * 40; }
     }
+    // buildings standing over the river are jetty kiosks, cafes and ticket offices on the piers (Barrack Street
+    // jetties): one storey, two at most, never 4-5 storey blocks rising out of the water
+    if (!b.h) { let wet = 0; for (const p of ring) if (!isLand(p[0], p[1])) wet++; if (!isLand(cx, cz)) wet += 2; const wf = wet / (ring.length + 2); if (wf > 0.5) h = Math.min(h, 5.2 + r() * 1.2); else if (wf > 0.25) h = Math.min(h, 8.5); }
     const mh = Math.min(b.mh || 0, h - 1);
     let style, frame, glass, pw = 1.5, fh = 3.4;
     const tallish = h > 28;
@@ -334,6 +340,7 @@ export function osmBuildings(rng) {
     if (nm) { style = nm[1].style || style; frame = nm[1].frame || frame; glass = nm[1].glass || glass; if (nm[1].mast && h >= (tallest.get(b.g) || 0) - 0.1) mast = nm[1].mast; }
     const col = osmColour(b.col); if (col) frame = col;
     const fx = OSM_FIX[b.g]?.(b); let name = b.n || 'osm';
+    if ((/Ritz-Carlton/.test(b.n || '') || inPoly(cx, cz, RITZ_OUTLINE)) && h < 30) { style = 'punched'; frame = [0.075, 0.058, 0.045]; glass = GL.clear; pw = 2.6; fh = 4.4; }   // dark bronze + timber-screened podium (photos)
     if (fx) { if (fx.h) h = fx.h; style = fx.style || style; frame = fx.frame || frame; glass = fx.glass || glass; pw = fx.pw || pw; fh = fx.fh || fh; if (fx.name) name = fx.name; }
     let pts = ring.map((p) => [p[0] - cx, p[1] - cz]);
     // a building drawn inside another (tower on its podium, tagged as two buildings): pull its walls 0.25 m in so the

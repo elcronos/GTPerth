@@ -216,7 +216,7 @@ export function createPlayer(G, { avatars, input, col, hud }) {
     // footsteps: heel strike = a foot dropping to its own floor height (learned per foot, the ankle bone never
     // reaches the ground plane)
     ch.climbW = (ch.climbW || 0) + ((P.climb && !P.swimming ? 1 : P.climb ? 1 : 0) - (ch.climbW || 0)) * Math.min(1, 10 * dt);
-    // ---- melee: lock-on toward the stick, lunge, jab → cross → hook combo, impact on the extension frame
+    // ---- melee: lock-on toward the stick, lunge, jab → cross → hook → uppercut combo, impact on the extension frame
     P.punchCD -= dt; C.comboT -= dt; C.guardT -= dt;
     ch.guardTarget = C.guardT > 0 ? 1 : 0;
     if (input.pressed('fire') && P.control && !P.swimming && !P.climb) { if (C.approach) C.approach.queued = (C.approach.queued || 0) + 1; else if (ch.atk || C.next != null) C.chain = Math.min(2, (C.chain || 0) + 1); else C.next = 0.3; }   // buffered press; mid-swing presses chain
@@ -225,19 +225,19 @@ export function createPlayer(G, { avatars, input, col, hud }) {
     if (C.next != null) { C.next -= dt; if (C.next < 0) C.next = null; }
     if (C.next != null && !C.approach && (!atk || atk.t > 0.62)) {
       if (C.comboT <= 0) C.combo = 0;
-      const kind = ['jab', 'cross', 'hook'][C.combo % 3], side = kind === 'cross' ? 'R' : 'L';
+      const kind = ['jab', 'cross', 'hook', 'uppercut'][C.combo % 4], side = kind === 'cross' || kind === 'uppercut' ? 'R' : 'L';
       const aimYaw = want > 0.2 ? P.moveYaw : P.yaw;
       const tp = P.lockQuery(aimYaw);
       if (tp && Math.hypot(tp.ch.position.x - P.x, tp.ch.position.z - P.z) > 1.9 && !C.approach && C.comboT <= 0) { C.approach = { q: tp, t: 0.8 }; C.focus = tp; C.next = null; }
     }
     if (C.next != null && !C.approach && (!atk || atk.t > 0.62)) {
       if (C.comboT <= 0) C.combo = 0;
-      const kind = ['jab', 'cross', 'hook'][C.combo % 3], side = kind === 'cross' ? 'R' : 'L';
+      const kind = ['jab', 'cross', 'hook', 'uppercut'][C.combo % 4], side = kind === 'cross' || kind === 'uppercut' ? 'R' : 'L';
       const aimYaw = want > 0.2 ? P.moveYaw : P.yaw;
       const tp = P.lockQuery(aimYaw);
       const headOf = (q) => () => { const hb = q.ch.bones.Bip01_Head; return hb ? hb.getWorldPosition(_hv) : null; };
       const dT = tp ? Math.hypot(tp.ch.position.x - P.x, tp.ch.position.z - P.z) : 0, ext = MathUtils.clamp((dT - 1.1) / 6.5, 0, 0.32);   // impact waits for the lunge
-      if (ch.attack(side, { dur: (kind === 'jab' ? 0.4 : kind === 'cross' ? 0.48 : 0.56) + ext * 2.2, kind, target: tp ? headOf(tp) : null })) {
+      if (ch.attack(side, { dur: (kind === 'jab' ? 0.4 : kind === 'cross' ? 0.48 : kind === 'hook' ? 0.56 : 0.62) + ext * 2.2, kind, target: tp ? headOf(tp) : null })) {
         if (tp) C.focus = tp;
         C.next = null; C.target = tp; C.hit = false; C.kind = kind; C.lungeT = tp ? MathUtils.clamp((dT - 0.95) / 3.2, 0.12, 0.3) : 0; C.combo++; C.comboT = 0.9; C.guardT = 2.6;
         P.onPunch?.('swing', kind);

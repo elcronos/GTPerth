@@ -37,55 +37,106 @@ export function boatMaterials() {
 // rails, side boarding gates, Transperth green / yellow waterline stripes and lettering. The old photogrammetry mesh
 // read as a bus at 7.6 m beam; this is built to the published dimensions.
 export function buildFerry(M) {
+  // Photo-matched to MV Tricia at the EQ jetty (Commons, 2020: side, three-quarter and stern views): the cabin runs the
+  // full length to a flat white stern face (two big tinted windows either side of a glazed centre door, the Transperth
+  // roundel + wordmark to port, TRICIA to starboard); one continuous band of dark tinted glazing in black frames along
+  // each side; a deep green band under the windows carrying the Transperth livery; white topsides over charcoal
+  // demi-hulls; a flat roof with a perimeter rail, three yellow liferaft canisters along the aft edge and a ladder at
+  // the starboard stern corner; the compact wheelhouse sits forward on the starboard side of the roof.
   const L = 23.9, B = 5.5, HW = 1.45;   // demi-hull width
   const k = new Kit(), cz = B / 2 - HW / 2;
   for (const s of [-1, 1]) {
-    // demi-hull side profile (x along, y up), extruded across and bevelled: flat run, raked fine bow, square transom
     const hp = [[-11.9, -0.85], [7.4, -0.85], [10.6, -0.35], [11.95, 0.55], [11.85, 1.0], [-11.95, 1.0], [-11.95, -0.55]];
-    k.add(extrudeBevel(hp, { depth: HW, bevel: 0.22, bevelSeg: 3 }), 'hull', { at: [0, -0.05, s * cz] });
-    k.box(L * 0.96, 0.2, 0.05, 'green', { at: [-0.4, 0.08, s * (B / 2 + 0.005)], r: 0.01 });
-    k.box(L * 0.94, 0.09, 0.05, 'yellow', { at: [-0.5, 0.29, s * (B / 2 + 0.008)], r: 0.01 });
-    k.box(L * 0.9, 0.16, 0.05, 'dark', { at: [-0.6, -0.62, s * (B / 2 + 0.003)], r: 0.01 });   // antifoul boot-top
-    k.box(0.5, 0.4, 0.6, 'dark', { at: [-11.7, -0.3, s * cz], r: 0.05 });                       // waterjet / prop housing
+    k.add(extrudeBevel(hp, { depth: HW, bevel: 0.22, bevelSeg: 3 }), 'hullDark', { at: [0, -0.05, s * cz] });
+    k.box(0.5, 0.4, 0.6, 'dark', { at: [-11.7, -0.3, s * cz], r: 0.05 });                                        // waterjet housing
   }
-  // bridge deck between the hulls and the main deck (non-slip grey)
-  k.add(extrudeBevel([[-11.9, 0.45], [9.8, 0.45], [11.0, 0.95], [10.9, 1.2], [-11.95, 1.2]], { depth: B, bevel: 0.1, bevelSeg: 2 }), 'hull');
-  k.box(L * 0.92, 0.04, B - 0.3, 'deck', { at: [-0.5, 1.22, 0], r: 0.01 });
-  // passenger cabin: raked windscreen, near-full-length glazing, rounded roof edge
-  const CX0 = -6.4, CX1 = 7.1, CY0 = 1.2, CY1 = 3.35;
-  k.add(extrudeBevel([[CX0, CY0], [CX1 - 0.6, CY0], [CX1 + 0.9, 1.75], [CX1, CY1 - 0.05], [CX0 + 0.2, CY1], [CX0, CY1 - 0.3]], { depth: B - 0.35, bevel: 0.16, bevelSeg: 3 }), 'hull');
-  k.add(extrudeBevel([[CX0 + 0.25, 1.95], [CX1 + 0.45, 1.95], [CX1 + 0.05, 3.0], [CX0 + 0.25, 3.05]], { depth: B - 0.25, bevel: 0.04 }), 'glass');
-  for (let xx = CX0 + 1.4; xx < CX1 - 0.3; xx += 1.35) for (const s of [-1, 1]) k.box(0.09, 1.1, 0.04, 'hull', { at: [xx, 2.5, s * (B / 2 - 0.12)], r: 0.015 });
-  for (const s of [-1, 1]) { k.box(1.1, 1.9, 0.05, 'dark', { at: [CX0 + 0.9, 2.15, s * (B / 2 - 0.13)], r: 0.02 }); k.box(1.1, 1.9, 0.05, 'dark', { at: [2.2, 2.15, s * (B / 2 - 0.13)], r: 0.02 }); }   // boarding doors
-  // seats seen through the glass: rows of blue bus-style seats either side of the aisle
-  for (let xx = CX0 + 1.0; xx < CX1 - 1.0; xx += 0.85) for (const s of [-1, 1]) { k.box(0.45, 0.45, 1.6, 'seat', { at: [xx, 1.48, s * 1.35], r: 0.05 }); k.box(0.08, 0.55, 1.6, 'seat', { at: [xx - 0.22, 1.95, s * 1.35], r: 0.03 }); }
-  k.add(extrudeBevel([[CX0 - 0.3, CY1 - 0.08], [CX1 + 0.1, CY1 - 0.12], [CX1 + 0.3, CY1 + 0.12], [CX0 - 0.2, CY1 + 0.16]], { depth: B - 0.1, bevel: 0.1, bevelSeg: 2 }), 'hull');   // roof
-  for (let i = 0; i < 6; i++) for (const s of [-1, 1]) k.box(1.6, 0.04, 1.0, 'solar', { at: [CX0 + 1.2 + i * 1.75, CY1 + 0.2, s * 0.65], r: 0.01, rot: [0, 0, 0.04] });
-  // compact wheelhouse raised on the starboard side, forward (all controls on the starboard side: one-person docking)
-  const WZ = B / 2 - 1.1;   // starboard = +z with the bow at +x (right = forward × up)
+  k.add(extrudeBevel([[-11.9, 0.45], [8.0, 0.45], [8.9, 0.95], [8.8, 1.2], [-11.95, 1.2]], { depth: B, bevel: 0.1, bevelSeg: 2 }), 'hull');   // bridge deck (stops short of the hull bows)
+  k.box(L * 0.95, 0.04, B - 0.3, 'deck', { at: [-0.3, 1.22, 0], r: 0.01 });
+  // cabin: full length, a short raked nose forward of the windscreen, square stern
+  const CX0 = -11.35, CX1 = 7.4, CY0 = 1.2, CY1 = 3.45;
+  k.add(extrudeBevel([[CX0, CY0], [CX1 - 0.6, CY0], [CX1 + 0.9, 1.8], [CX1, CY1 - 0.05], [CX0 + 0.12, CY1], [CX0, CY1 - 0.12]], { depth: B - 0.3, bevel: 0.1, bevelSeg: 3 }), 'hull');
+  // green livery band under the windows (both sides); the stern face stays white
+  for (const s of [-1, 1]) k.box(CX1 - CX0 - 0.4, 0.62, 0.04, 'green', { at: [(CX0 + CX1) / 2 - 0.2, 1.62, s * (B / 2 - 0.13)], r: 0.01 });
+  // the window band: one dark glazed strip each side in black frames, door bays left white
+  const WY0 = 2.02, WY1 = 3.12, wy = (WY0 + WY1) / 2, wh = WY1 - WY0;
+  const doors = [-8.6, 1.9];   // boarding doors (both sides)
+  for (const s of [-1, 1]) {
+    let x = CX0 + 0.55; const z = s * (B / 2 - 0.125);
+    const bays = []; for (const dx of doors) bays.push([dx - 0.65, dx + 0.65]);
+    const segs = []; let st = x; for (const [a0, a1] of bays) { segs.push([st, a0]); st = a1; } segs.push([st, CX1 - 0.5]);
+    for (const [x0, x1] of segs) { if (x1 - x0 < 0.4) continue; k.box(x1 - x0, wh, 0.03, 'glass', { at: [(x0 + x1) / 2, wy, z] });
+      for (let xx = x0; xx <= x1 + 1e-3; xx += Math.max(1, (x1 - x0) / Math.round((x1 - x0) / 1.55))) k.box(0.07, wh + 0.06, 0.045, 'dark', { at: [Math.min(xx, x1), wy, z] });
+      for (const yy of [WY0 - 0.03, WY1 + 0.03]) k.box(x1 - x0 + 0.06, 0.06, 0.045, 'dark', { at: [(x0 + x1) / 2, yy, z] }); }
+    for (const dx of doors) { k.box(1.15, 1.95, 0.035, 'glassDoor', { at: [dx, 2.2, z] }); k.box(1.25, 0.06, 0.05, 'dark', { at: [dx, 3.2, z] }); for (const e of [-0.6, 0.6]) k.box(0.06, 2.0, 0.05, 'dark', { at: [dx + e, 2.2, z] }); }
+  }
+  // foredeck: non-slip grey with a hatch, mooring bollards and a fairlead each side
+  k.box(1.9, 0.03, B - 1.0, 'deck', { at: [8.4, 1.235, 0], r: 0.01 }); k.box(0.7, 0.06, 0.7, 'dark', { at: [8.6, 1.26, 0], r: 0.02 });
+  for (const s2 of [-1, 1]) { k.cyl(0.09, 0.28, 'steel', { at: [8.9, 1.36, s2 * 1.9], seg: 10 }); k.cyl(0.13, 0.04, 'steel', { at: [8.9, 1.5, s2 * 1.9], seg: 10 }); }
+  // raked windscreen
+  k.add(extrudeBevel([[CX1 - 0.25, 2.0], [CX1 + 0.5, 2.0], [CX1 + 0.08, 3.05], [CX1 - 0.25, 3.08]], { depth: B - 0.32, bevel: 0.03 }), 'glass');
+  // stern face: two tinted windows and a glazed centre door; grab rails; a lip of deck
+  { const x = CX0 - 0.03; k.box(0.03, 1.38, 1.62, 'glass', { at: [x, 2.5, -1.62] }); k.box(0.03, 1.38, 1.62, 'glass', { at: [x, 2.5, 1.62] });
+    k.box(0.03, 2.05, 0.95, 'glassDoor', { at: [x, 2.27, 0] });
+    for (const zz of [-2.45, -0.79, 0.79, 2.45]) k.box(0.05, 1.45, 0.06, 'dark', { at: [x - 0.01, 2.5, zz] });
+    for (const zz of [-0.5, 0.5]) k.box(0.05, 2.1, 0.06, 'dark', { at: [x - 0.01, 2.27, zz] });
+    k.box(0.3, 0.05, B - 0.4, 'deck', { at: [CX0 - 0.2, 1.24, 0] }); }
+  // seats through the glass
+  for (let xx = CX0 + 1.0; xx < CX1 - 1.0; xx += 0.85) { if (doors.some((d) => Math.abs(xx - d) < 0.8)) continue; for (const s of [-1, 1]) { k.box(0.45, 0.45, 1.6, 'seat', { at: [xx, 1.48, s * 1.35], r: 0.05 }); k.box(0.08, 0.55, 1.6, 'seat', { at: [xx - 0.22, 1.95, s * 1.35], r: 0.03 }); } }
+  // roof: slightly proud, perimeter rail on stanchions, solar panels, three yellow liferaft canisters aft, a ladder
+  k.add(extrudeBevel([[CX0 - 0.08, CY1 - 0.08], [CX1 + 0.1, CY1 - 0.12], [CX1 + 0.3, CY1 + 0.1], [CX0 - 0.08, CY1 + 0.14]], { depth: B - 0.12, bevel: 0.08, bevelSeg: 2 }), 'hull');
+  for (let i = 0; i < 6; i++) for (const s of [-1, 1]) k.box(1.6, 0.04, 1.0, 'solar', { at: [CX0 + 3.6 + i * 1.75, CY1 + 0.19, s * 0.7], r: 0.01, rot: [0, 0, 0.04] });
+  for (const zz of [-1.75, 0, 1.75]) { k.box(0.62, 0.32, 1.25, 'yellow', { at: [CX0 + 0.7, CY1 + 0.36, zz], r: 0.06 });   // liferaft boxes across the aft roof
+    k.box(0.64, 0.04, 1.27, 'yellow', { at: [CX0 + 0.7, CY1 + 0.53, zz], r: 0.02, color: 0xcfcfcf });
+    for (const e of [-0.24, 0.24]) k.box(0.05, 0.2, 1.3, 'steel', { at: [CX0 + 0.7 + e, CY1 + 0.22, zz] }); }
+  { const ry = CY1 + 0.95, inset = 0.12, P = [[CX0 + 0.05, -B / 2 + inset], [CX0 + 0.05, B / 2 - inset], [CX1 - 0.4, B / 2 - inset], [CX1 - 0.4, -B / 2 + inset]];
+    for (let i = 0; i < 4; i++) { const a = P[i], b2 = P[(i + 1) % 4]; if (i === 2) continue; k.add(tube([[a[0], ry, a[1]], [b2[0], ry, b2[1]]], 0.03), 'steel', { occ: false });
+      const n = Math.max(1, Math.round(Math.hypot(b2[0] - a[0], b2[1] - a[1]) / 1.5)); for (let j = 0; j <= n; j++) { const t = j / n; k.bar([a[0] + (b2[0] - a[0]) * t, CY1 + 0.14, a[1] + (b2[1] - a[1]) * t], [a[0] + (b2[0] - a[0]) * t, ry, a[1] + (b2[1] - a[1]) * t], 0.03, 0.03, 'steel'); } } }
+  for (const zz of [B / 2 - 0.45, B / 2 - 0.05]) k.bar([CX0 - 0.12, 1.25, zz], [CX0 - 0.12, CY1 + 1.0, zz], 0.035, 0.035, 'steel');   // stern ladder
+  for (let y = 1.55; y < CY1 + 0.9; y += 0.3) k.bar([CX0 - 0.12, y, B / 2 - 0.45], [CX0 - 0.12, y, B / 2 - 0.05], 0.025, 0.025, 'steel');
+  // compact wheelhouse forward on the starboard side of the roof
+  const WZ = B / 2 - 1.1;
   k.add(extrudeBevel([[3.0, CY1 + 0.1], [5.9, CY1 + 0.1], [6.5, CY1 + 0.75], [6.1, CY1 + 1.35], [3.2, CY1 + 1.4]], { depth: 2.0, bevel: 0.1, bevelSeg: 2 }), 'hull', { at: [0, 0, WZ] });
   k.add(extrudeBevel([[3.4, CY1 + 0.72], [6.25, CY1 + 0.72], [5.95, CY1 + 1.22], [3.4, CY1 + 1.26]], { depth: 2.08, bevel: 0.03 }), 'glass', { at: [0, 0, WZ] });
-  k.cyl(0.05, 1.3, 'steel', { at: [3.6, CY1 + 2.05, WZ] }); k.box(0.9, 0.05, 0.05, 'steel', { at: [3.6, CY1 + 2.55, WZ], r: 0.01 });   // mast + yard
+  k.cyl(0.05, 1.3, 'steel', { at: [3.6, CY1 + 2.05, WZ] }); k.box(0.9, 0.05, 0.05, 'steel', { at: [3.6, CY1 + 2.55, WZ], r: 0.01 });
   k.box(0.12, 0.12, 0.12, 'navWhite', { at: [3.6, CY1 + 2.75, WZ], r: 0.03 });
-  k.box(0.22, 0.12, 0.06, 'red', { at: [6.4, 2.2, -B / 2 + 0.1], r: 0.02 }); k.box(0.22, 0.12, 0.06, 'navGreen', { at: [6.4, 2.2, B / 2 - 0.1], r: 0.02 });   // port red / starboard green
-  // open stern deck: rails, benches, life rings; rails along the side decks forward of the cabin
-  for (const s of [-1, 1]) { k.add(tube([[-11.6, 2.25, s * (B / 2 - 0.15)], [CX0, 2.25, s * (B / 2 - 0.15)]], 0.035), 'steel', { occ: false }); k.add(tube([[CX1 + 0.6, 2.2, s * (B / 2 - 0.15)], [10.6, 2.0, s * 0.6]], 0.035), 'steel', { occ: false }); }
-  k.add(tube([[-11.6, 2.25, -B / 2 + 0.15], [-11.6, 2.25, B / 2 - 0.15]], 0.035), 'steel', { occ: false });
-  for (let xx = -11.4; xx < CX0; xx += 1.1) for (const s of [-1, 1]) k.bar([xx, 1.24, s * (B / 2 - 0.15)], [xx, 2.25, s * (B / 2 - 0.15)], 0.035, 0.035, 'steel');
-  for (let i = 0; i < 2; i++) k.box(0.5, 0.45, B - 1.6, 'seat', { at: [-9.6 + i * 1.3, 1.48, 0], r: 0.05 });
-  for (const s of [-1, 1]) k.cyl(0.33, 0.09, 'navOrange', { at: [CX0 - 0.15, 2.3, s * (B / 2 - 0.05)], rot: [Math.PI / 2, 0, 0], seg: 14 });
-  // rubbing strake + fenders
-  for (const s of [-1, 1]) k.box(L * 0.95, 0.16, 0.12, 'dark', { at: [-0.4, 1.05, s * (B / 2 + 0.05)], r: 0.05 });
+  k.cyl(0.18, 0.12, 'hull', { at: [4.6, CY1 + 1.52, WZ + 0.5], seg: 12 });   // radar / GPS dome
+  k.box(0.22, 0.12, 0.06, 'red', { at: [6.4, 2.2, -B / 2 + 0.1], r: 0.02 }); k.box(0.22, 0.12, 0.06, 'navGreen', { at: [6.4, 2.2, B / 2 - 0.1], r: 0.02 });
+  // bow deck rails forward of the windscreen, life rings by the doors, rubbing strake + black fenders
+  for (const s of [-1, 1]) k.add(tube([[CX1 + 0.6, 2.2, s * (B / 2 - 0.15)], [9.4, 2.0, s * 1.2]], 0.035), 'steel', { occ: false });
+  for (const s of [-1, 1]) { k.box(L * 0.96, 0.16, 0.14, 'dark', { at: [-0.3, 1.08, s * (B / 2 + 0.06)], r: 0.06 }); for (const fx of [-9, -4.5, 0, 4.5]) k.cyl(0.13, 0.6, 'dark', { at: [fx, 0.75, s * (B / 2 + 0.12)], seg: 10 }); }
   k.bakeAO({ radius: 0.5, samples: 6, strength: 0.5 });
   const g = k.build({ ...M,
+    hullDark: new MeshStandardMaterial({ color: 0x24282a, roughness: 0.45, metalness: 0.2, vertexColors: true }),
+    glassDoor: new MeshStandardMaterial({ color: 0x14191c, roughness: 0.06, metalness: 0.75, vertexColors: true }),
     solar: new MeshStandardMaterial({ color: 0x0c1830, roughness: 0.2, metalness: 0.6, vertexColors: true }),
     navWhite: new MeshStandardMaterial({ color: 0xffffff, emissive: new Color(1, 1, 0.95), emissiveIntensity: 1.2, vertexColors: true }),
     navGreen: new MeshStandardMaterial({ color: 0x0a6a2a, emissive: new Color(0.1, 1, 0.3), emissiveIntensity: 0.6, vertexColors: true }),
     navOrange: new MeshStandardMaterial({ color: 0xff6a20, roughness: 0.5, vertexColors: true }) });
-  const tTex = nameTex('TRANSPERTH', 'TRICIA'), tMat = new MeshStandardMaterial({ map: tTex, transparent: true, roughness: 0.4, polygonOffset: true, polygonOffsetFactor: -2 });
-  for (const s of [-1, 1]) { const p = new Mesh(new PlaneGeometry(8.5, 1.05), tMat); p.position.set(-1.0, 0.72, s * (B / 2 + 0.03)); p.rotation.y = s > 0 ? 0 : Math.PI; g.add(p); }
+  // livery: white Transperth roundel + wordmark on the green band (sides), roundel/wordmark + TRICIA on the stern face
+  const side = liveryTex(), sMat = new MeshStandardMaterial({ map: side, transparent: true, roughness: 0.4, polygonOffset: true, polygonOffsetFactor: -2 });
+  for (const s of [-1, 1]) { const p = new Mesh(new PlaneGeometry(9.5, 0.6), sMat); p.position.set(-2.0, 1.62, s * (B / 2 - 0.1)); p.rotation.y = s > 0 ? 0 : Math.PI; g.add(p); }
+  const stern = sternTex(), stMat = new MeshStandardMaterial({ map: stern, transparent: true, roughness: 0.4, polygonOffset: true, polygonOffsetFactor: -2 });
+  { const p = new Mesh(new PlaneGeometry(B - 0.5, 0.42), stMat); p.position.set(CX0 - 0.05, 1.62 + 0.0, 0); p.rotation.y = -Math.PI / 2; g.add(p); }
   g.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
   return { group: g, L, B, helm: new Vector3(4.6, CY1 + 1.0, WZ), deckY: 1.25 };
+}
+function roundel(g, x, y, r, fg, bg) {   // Transperth mark: a circle split by a swoosh
+  g.fillStyle = fg; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
+  g.strokeStyle = bg; g.lineWidth = r * 0.28; g.beginPath(); g.arc(x - r * 0.9, y + r * 0.9, r * 1.35, -Math.PI * 0.42, -Math.PI * 0.02); g.stroke();
+}
+function liveryTex() {
+  const c = document.createElement('canvas'); c.width = 2048; c.height = 128; const g = c.getContext('2d');
+  roundel(g, 70, 64, 40, '#ffffff', '#0e5a3a');
+  g.fillStyle = '#ffffff'; g.font = '600 64px Arial, Helvetica, sans-serif'; g.textBaseline = 'middle'; g.fillText('Transperth', 130, 66);
+  g.font = '500 34px Arial, sans-serif'; g.textAlign = 'right'; g.fillText('TRICIA', 2020, 66);
+  const t = new CanvasTexture(c); t.colorSpace = SRGBColorSpace; return t;
+}
+function sternTex() {
+  const c = document.createElement('canvas'); c.width = 1024; c.height = 96; const g = c.getContext('2d');
+  roundel(g, 46, 48, 30, '#1f8a4c', '#ffffff');
+  g.fillStyle = '#1a1a1a'; g.textBaseline = 'middle'; g.font = '600 46px Arial, Helvetica, sans-serif'; g.fillText('Transperth', 90, 50);
+  g.font = 'bold 54px Arial, Helvetica, sans-serif'; g.textAlign = 'right'; g.letterSpacing = '6px'; g.fillText('TRICIA', 1000, 52);
+  const t = new CanvasTexture(c); t.colorSpace = SRGBColorSpace; return t;
 }
 
 export function buildPoliceBoat(M) {
@@ -175,7 +226,7 @@ export class Boat {
     this.x = 0; this.z = 0; this.y = 0; this.h = 0; this.vx = 0; this.vz = 0; this.w = 0;
     this.throttle = 0; this.steer = 0; this.pitch = 0; this.roll = 0;
     const ferry = kind === 'ferry';
-    this.P = ferry ? { thrust: 3.4, rev: 1.6, top: 19, drag: 0.012, lat: 2.6, yaw: 0.075, bow: 0.18, draft: 0.95, rise: 0.012 } : { thrust: 6.5, rev: 2.5, top: 24, drag: 0.011, lat: 3.4, yaw: 0.16, bow: 0.4, draft: 0.45, rise: 0.02 };
+    this.P = ferry ? { thrust: 3.4, rev: 1.6, top: 19, drag: 0.012, lat: 2.6, yaw: 0.075, bow: 0.18, draft: 0.5, rise: 0.012 } : { thrust: 6.5, rev: 2.5, top: 24, drag: 0.011, lat: 3.4, yaw: 0.16, bow: 0.4, draft: 0.45, rise: 0.02 };
     this.health = 100; this.hitCooldown = 0; this.r = model.L / 2;
     this.wake = new Wake(G, model.B * 0.55);
   }

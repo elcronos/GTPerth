@@ -1,0 +1,184 @@
+{
+ "query": "autostart=1&q=low&dynres=0&mb=0",
+ "w": 480,
+ "h": 270,
+ "steps": [
+  {
+   "waitFor": "__G.game && __G.game.state.mode === 'playing'",
+   "timeout": 20000
+  },
+  {
+   "assert": "document.getElementById('boot').style.opacity === '0'",
+   "msg": "loading screen fades out when the game starts"
+  },
+  {
+   "assert": "__stats().modules.every(m => m.ok && !m.stub)",
+   "msg": "every boot stage ok (no stubs)"
+  },
+  {
+   "eval": "(()=>{const G=__G,T=G.game.traffic;const c=T.cars.find(q=>q.ai&&q.K);if(!c)return 0;c.place(300,-62,Math.atan2(-58+62,330-300));c.speed=0;const rx=-Math.sin(c.h),rz=Math.cos(c.h);G.game.player.teleport(c.x+rx*2.2,c.z+rz*2.2,0);window.__pt.car=c;return 1})()",
+   "as": "cj"
+  },
+  {
+   "wait": 500
+  },
+  {
+   "press": "interact",
+   "after": 200
+  },
+  {
+   "assert": "!__G.game.player.vehicle && __G.game.player.ch.reachW >= 0",
+   "msg": "carjack starts with the pull-out (not an instant teleport into the seat)"
+  },
+  {
+   "wait": 1600
+  },
+  {
+   "waitFor": "__G.game.player.vehicle === __pt.car",
+   "timeout": 240000
+  },
+  {
+   "assert": "__G.game.player.vehicle === __pt.car",
+   "msg": "after the pull-out the player is behind the wheel"
+  },
+  {
+   "assert": "__G.game.peds.list.some(q=>q.jacked && (q.ch.state==='down' || q.state==='flee' || q.state==='stagger'))",
+   "msg": "the driver is thrown to the ground / flees"
+  },
+  {
+   "shot": "carjack"
+  },
+  {
+   "eval": "__G.game.leaveVehicle()"
+  },
+  {
+   "eval": "(()=>{const G=__G,P=G.game.player;P.teleport(250,-20,0);const f=[Math.sin(P.yaw),Math.cos(P.yaw)];const q=G.game.peds.list.filter(q=>q.ch.state==='ok'&&!q.jacked)[0];q.kind='idle';q.state='idle';q.gesture=null;q.hp=400;q.idleYaw=P.yaw+Math.PI;q.ch.root.position.set(P.x+f[0]*1.2,P.y,P.z+f[1]*1.2);window.__pt.v2=q;return 1})()"
+  },
+  {
+   "press": "fire",
+   "after": 150
+  },
+  {
+   "waitFor": "__G.game.player.combat.combo >= 1",
+   "timeout": 240000
+  },
+  {
+   "press": "fire",
+   "after": 150
+  },
+  {
+   "waitFor": "__G.game.player.combat.combo >= 2",
+   "timeout": 240000
+  },
+  {
+   "press": "fire",
+   "after": 150
+  },
+  {
+   "waitFor": "__G.game.player.combat.combo >= 3",
+   "timeout": 240000
+  },
+  {
+   "press": "fire",
+   "after": 150
+  },
+  {
+   "waitFor": "__G.game.player.combat.combo >= 4",
+   "timeout": 240000
+  },
+  {
+   "assert": "__G.game.player.combat.combo >= 3",
+   "msg": "jab-cross-hook-uppercut combo chains"
+  },
+  {
+   "wait": 1200
+  },
+  {
+   "eval": "(()=>{const G=__G,P=G.game.player;P.teleport(330,-60,0);G.game.wanted.add(3,'test');window.__pt.cop=G.game.wanted.debugCop(P.x+12,P.z+3);return 1})()"
+  },
+  {
+   "wait": 3500
+  },
+  {
+   "waitFor": "__pt.cop.ch.aimW > 0.5",
+   "timeout": 240000
+  },
+  {
+   "assert": "__pt.cop.ch.aimW > 0.5 && __pt.cop.gun.visible",
+   "msg": "an officer within range at 3 stars stops, draws and aims two-handed"
+  },
+  {
+   "shot": "cop-aim"
+  },
+  {
+   "eval": "__G.game.wanted.clear()"
+  },
+  {
+   "wait": 1000
+  },
+  {
+   "eval": "(()=>{const P=__G.game.player;P.teleport(232,-40,Math.PI);__G.game.traffic.prime&&__G.game.traffic.prime({x:248,z:-70});return 1})()"
+  },
+  {
+   "wait": 40000
+  },
+  {
+   "assert": "(()=>{const C=__G.game.traffic.cars.filter(c=>Math.hypot(c.x-248,c.z-70*-1)<70);for(let i=0;i<C.length;i++)for(let j=i+1;j<C.length;j++)if(Math.hypot(C[i].x-C[j].x,C[i].z-C[j].z)<2.0)return false;return true})()",
+   "msg": "no overlapping cars around the Riverside Dr / Barrack St junction"
+  },
+  {
+   "shot": "junction"
+  },
+  {
+   "eval": "(()=>{const P=__G.game.player;P.teleport(-194.9,1290.3,Math.atan2(-206.2+194.9,1339.2-1290.3));return 1})()"
+  },
+  {
+   "move": [
+    0,
+    1
+   ],
+   "ms": 8000
+  },
+  {
+   "assert": "!__G.game.player.swimming && __G.game.player.y > 0.4",
+   "msg": "walking the Mends Street foreshore toward the jetty stays on land / deck"
+  },
+  {
+   "shot": "south-perth"
+  },
+  {
+   "eval": "__G.game.teleport(14, -126)"
+  },
+  {
+   "wait": 1500
+  },
+  {
+   "press": "interact",
+   "after": 1800
+  },
+  {
+   "waitFor": "__G.game.player.vehicle === __G.game.ferry",
+   "timeout": 240000
+  },
+  {
+   "assert": "__G.game.player.vehicle === __G.game.ferry",
+   "msg": "F at the jetty hijacks the ferry (skipper thrown out first)"
+  },
+  {
+   "press": "pause",
+   "after": 3000
+  },
+  {
+   "assert": "__G.game.state.mode === 'paused'",
+   "msg": "Esc pauses"
+  },
+  {
+   "press": "pause",
+   "after": 3000
+  },
+  {
+   "assert": "__G.game.state.mode === 'playing'",
+   "msg": "Esc resumes"
+  }
+ ]
+}

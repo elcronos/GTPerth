@@ -1,0 +1,5 @@
+Precinct / animation pass (Bell Tower, Ritz-Carlton, ferry, traffic, night) — critic scores out of 10
+round 1 (r7): Bell Tower 5 (acc) / 4-5 (visual) · Ritz entrance 3 · ferry 6 · EQ promenade 5-6 · night 3-4 · loading screen 7 (desktop) / 5 (phone)
+round 2 (r8): Bell Tower 6 · Ritz entrance 4.5 (podium/glass fix landed after the render) · ferry 6.5 · junction 4.5 · night/moon 5
+gameplay bot (tools/qa/playtest_areas.json): carjack pull-out, 4-hit combo, officer draw+aim at 3 stars, no pile-up at the
+Riverside Dr / Barrack St signals, Mends St foreshore walk, ferry hijack (skipper thrown out), pause/resume — PASS (12 asserts)

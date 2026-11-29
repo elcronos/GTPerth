@@ -24,7 +24,7 @@ function vc(m) { m.vertexColors = true; return m; }
 function seamed(m) {
   patch(m, 'seam', (sh) => {
     sh.vertexShader = 'varying vec2 vSeamUv;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvSeamUv = uv;');
-    sh.fragmentShader = 'varying vec2 vSeamUv;\n' + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n{ float f = fract(vSeamUv.y / 0.6); float seam = smoothstep(0.0, 0.07, f) * smoothstep(1.0, 0.95, f); float g = fract(vSeamUv.x / 2.4); seam *= smoothstep(0.0, 0.02, g); diffuseColor.rgb *= 0.66 + 0.34 * seam; }');
+    sh.fragmentShader = 'varying vec2 vSeamUv;\n' + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n{ float f = fract(vSeamUv.y / 0.6); float seam = smoothstep(0.0, 0.07, f) * smoothstep(1.0, 0.95, f); float g = fract(vSeamUv.x / 2.4); seam *= smoothstep(0.0, 0.02, g); diffuseColor.rgb *= 0.9 + 0.1 * seam; float st = fract(sin(dot(floor(vec2(vSeamUv.x / 2.4, vSeamUv.y / 0.6)), vec2(12.9898, 78.233))) * 43758.5); diffuseColor.rgb *= 0.94 + 0.12 * st; }');   // standing-seam copper: faint seams, panel-to-panel tone drift
   });
   return m;
 }
@@ -51,12 +51,12 @@ export function makeWorldMaterials() {
     roofMetal: vc(makeMaterial('galvanised', { tint: 0x9aa0a4 })),
     rubber: vc(makeMaterial('rubber')),
     brick: vc(makeMaterial('brick', { tint: 0xd8a088, scale: 1 })),
-    canopyBlue: std([0.12, 0.26, 0.68], 0.6, 0.0, { emissive: new Color(0.5, 0.18, 1.0), emissiveIntensity: 0 }),
+    canopyBlue: std([0.12, 0.26, 0.68], 0.6, 0.0, { emissive: new Color(0.22, 0.36, 1.0), emissiveIntensity: 0 }),
     ledPurple: std([0.3, 0.2, 0.4], 0.4, 0, { emissive: new Color(0.62, 0.16, 1.0), emissiveIntensity: 0 }),
     archWhite: std([0.86, 0.87, 0.88], 0.35, 0.1, { emissive: new Color(0.55, 0.2, 0.95), emissiveIntensity: 0 }),
     tile: vc(makeMaterial('brick', { tint: 0xf08050, scale: 0.8 })),   // red Marseille tiles
     granite: std([0.06, 0.055, 0.05], 0.45, 0),
-    copper: seamed(std([0.30, 0.11, 0.065], 0.55, 0.35)),
+    copper: seamed(std([0.40, 0.18, 0.10], 0.36, 0.85)),
     teal: std([0.16, 0.42, 0.44], 0.05, 0.8),
     deckSteel: std([0.42, 0.44, 0.46], 0.5, 0.6),
     glass: std([0.18, 0.22, 0.24], 0.04, 0.9),
@@ -64,6 +64,7 @@ export function makeWorldMaterials() {
     glassDark: std([0.05, 0.06, 0.065], 0.08, 0.6),
     water: std([0.02, 0.04, 0.05], 0.02, 0.2),
     sign: std([0.02, 0.24, 0.14], 0.5, 0),
+    hedge: std([0.10, 0.15, 0.07], 0.92, 0),
     numbat: std([0.32, 0.13, 0.05], 0.7, 0),
     sailcloth: std([0.75, 0.72, 0.65], 0.9, 0, { side: DoubleSide }),
   };

@@ -12,21 +12,42 @@ canvas#c { position: fixed; inset: 0; width: 100vw; height: 100vh; display: bloc
 html.shot .ui { display: none !important; }
 [hidden] { display: none !important; }
 
-/* ---------------- boot / loading: dark key-art gradient */
-.boot { z-index: 50; background: radial-gradient(120% 90% at 70% 110%, #ff7a3d 0%, #d1366f 28%, #4a1a6b 58%, #0b0716 100%); display: flex; flex-direction: column; justify-content: flex-end; padding: 6vh 6vw; transition: opacity .8s; }
+/* ---------------- boot / loading: full-bleed in-engine key art with a slow push-in, the wordmark lower-left, a
+   tip card, a location caption, and a thin progress readout with a ring spinner (GTA-style loading screen) */
+.boot { z-index: 50; background: #050409; display: flex; flex-direction: column; justify-content: space-between; padding: 5.5vh 5.5vw 5vh; transition: opacity .9s ease; overflow: hidden; }
 .boot.done { opacity: 0; }
-.boot-art { position: absolute; inset: 0; background:
-  linear-gradient(0deg, rgba(0,0,0,.65), transparent 45%),
-  repeating-linear-gradient(90deg, rgba(0,0,0,.0) 0 18px, rgba(0,0,0,.08) 18px 19px); }
-.boot-wm, .wordmark { position: relative; display: flex; flex-direction: column; line-height: .82; }
-.wm-small { font-family: var(--cond); font-weight: 800; letter-spacing: .32em; font-size: clamp(16px, 2.2vw, 30px); color: #fff; opacity: .95; }
-.wm-big { font-family: var(--display); font-size: clamp(90px, 15vw, 230px); letter-spacing: .01em;
-  background: linear-gradient(180deg, #ffe08a 0%, #ffad5a 32%, #ff5f8f 62%, #b63cff 100%); -webkit-background-clip: text; background-clip: text; color: transparent;
-  filter: drop-shadow(0 6px 24px rgba(255, 80, 140, .35)); }
-.boot-tip { position: relative; max-width: 560px; margin-top: 3vh; font: 500 14px/1.45 var(--sans); color: rgba(255,255,255,.82); }
-.boot-msg { position: relative; margin-top: 2vh; font: 600 15px var(--cond); letter-spacing: .18em; text-transform: uppercase; color: rgba(255,255,255,.75); }
-.boot-bar { position: relative; margin-top: 10px; height: 3px; width: min(520px, 70vw); background: rgba(255,255,255,.15); border-radius: 2px; overflow: hidden; }
-.boot-bar > i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--sun), var(--pink)); transition: width .3s; }
+.boot-art { position: absolute; inset: -3%; background-size: cover; background-position: 60% 50%; animation: bootPush 38s ease-out both; }
+@media (min-aspect-ratio: 4/3) { .boot-art { background-size: 122% auto; background-position: 58% 100%; } }   /* skyline sits above the wordmark, not on its cap line */
+@keyframes bootPush { from { transform: scale(1.0) translate3d(0,0,0); } to { transform: scale(1.09) translate3d(-1.2%, 0.6%, 0); } }
+.boot-grain { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(130% 100% at 50% 40%, transparent 55%, rgba(0,0,0,.55) 100%); }
+.boot-top { position: relative; display: flex; align-items: center; gap: 14px; font: 700 13px var(--cond); letter-spacing: .34em; text-transform: uppercase; color: rgba(255,255,255,.86); text-shadow: 0 1px 8px rgba(0,0,0,.6); }
+.boot-sep { width: 34px; height: 1px; background: rgba(255,255,255,.55); }
+.boot-sub { color: rgba(255,255,255,.55); }
+.boot-main { position: relative; display: flex; align-items: flex-end; justify-content: space-between; gap: 4vw; margin-top: auto; }
+.boot-wm, .wordmark { position: relative; display: flex; flex-direction: column; line-height: .8; }
+.wm-small { font-family: var(--cond); font-weight: 800; letter-spacing: .46em; text-transform: uppercase; font-size: clamp(15px, 1.9vw, 28px); color: #fff; margin: 0 0 .35em .12em; text-shadow: 0 2px 14px rgba(0,0,0,.55); }
+.wm-big { font-family: var(--display); font-size: clamp(96px, 16vw, 250px); letter-spacing: .015em; line-height: .86;
+  background: linear-gradient(176deg, #fff4d6 0%, #ffcf7a 26%, #ff8a5c 52%, #ff3d8b 76%, #a53cff 100%); -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 10px 30px rgba(0,0,0,.55)) drop-shadow(0 0 1px rgba(0,0,0,.6)); }
+.wm-rule { display: block; height: 3px; width: 46%; margin: 1.6vh 0 0 .3em; background: linear-gradient(90deg, var(--pink), rgba(255,61,139,0)); }
+.boot-card { position: relative; max-width: 420px; padding: 18px 22px 20px; margin-bottom: 1vh; background: rgba(8,6,14,.58); border-left: 3px solid var(--pink); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); box-shadow: 0 18px 50px rgba(0,0,0,.35); }
+.boot-card-k { font: 800 12px var(--cond); letter-spacing: .32em; text-transform: uppercase; color: var(--pink2); margin-bottom: 8px; }
+.boot-tip { position: relative; font: 500 15px/1.55 var(--sans); color: rgba(255,255,255,.92); transition: opacity .4s ease, transform .4s ease; }
+.boot-tip.out { opacity: 0; transform: translateY(6px); }
+.boot-foot { position: relative; display: flex; align-items: flex-end; justify-content: space-between; margin-top: 4vh; }
+.boot-prog { width: min(560px, 62vw); }
+.boot-row { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 9px; }
+.boot-msg { font: 700 13px var(--cond); letter-spacing: .26em; text-transform: uppercase; color: rgba(255,255,255,.8); }
+.boot-pct { font: 700 13px var(--cond); letter-spacing: .12em; color: rgba(255,255,255,.6); font-variant-numeric: tabular-nums; }
+.boot-bar { position: relative; height: 2px; width: 100%; background: rgba(255,255,255,.16); overflow: hidden; }
+.boot-bar > i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--sun), var(--pink)); box-shadow: 0 0 12px rgba(255,61,139,.7); transition: width .35s ease; }
+.boot-spin { width: 42px; height: 42px; }
+.boot-spin svg { width: 100%; height: 100%; animation: bootSpin 1.1s linear infinite; }
+.boot-spin circle { fill: none; stroke: rgba(255,255,255,.18); stroke-width: 3; }
+.boot-spin circle.arc { stroke: #fff; stroke-dasharray: 30 120; stroke-linecap: round; }
+@keyframes bootSpin { to { transform: rotate(360deg); } }
+@media (max-width: 720px) { .boot-top { font-size: 11px; letter-spacing: .26em; white-space: nowrap; } .boot-sep { width: 18px; } .boot-main { flex-direction: column; align-items: flex-start; } .boot-card { max-width: none; } .boot { padding: 4vh 6vw; } }
+@media (prefers-reduced-motion: reduce) { .boot-art, .boot-spin svg { animation: none; } }
 
 /* ---------------- title */
 .screen { position: absolute; inset: 0; pointer-events: auto; }

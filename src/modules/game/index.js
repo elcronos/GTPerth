@@ -108,8 +108,46 @@ export async function create(G, { input, world, fx, quality }) {
     const a = dx * fx_ + dz * fz_, s = -dx * fz_ + dz * fx_;
     return Math.abs(a) < ferry.model.L / 2 + 2 && Math.abs(s) < ferry.model.B / 2 + 5.5;
   }
-  function enterVehicle(v) {
+  // ---- carjack / ferry hijack: the player steps to the driver's door (RHD: right side) or the ferry gate, grabs the
+  // driver (or the skipper) by the collar, hauls them out and flings them to the ground, then gets in. ~0.8 s, the
+  // victim gets up a few seconds later and runs.
+  let jack = null;
+  const _jv = new Vector3();
+  function startJack(v) {
+    const isFerry = v === ferry, fx_ = Math.cos(v.h), fz_ = Math.sin(v.h), rx = -Math.sin(v.h), rz = Math.cos(v.h);
+    let px, pz, sx, sz, ox, oz;
+    if (isFerry) {   // skipper comes out of the wheelhouse door on the side the player is standing
+      // he has just stepped off through the boarding gate onto the jetty: the player meets him there and throws him down the deck
+      const side = Math.sign((player.x - v.x) * rx + (player.z - v.z) * rz) || 1, tx = -rx * side, tz = -rz * side;   // jetty → ferry
+      px = player.x; pz = player.z; sx = px + tx * 0.95; sz = pz + tz * 0.95;
+      [sx, sz] = safeSpot(sx, sz, 3); const al = Math.sign((player.x - v.x) * fx_ + (player.z - v.z) * fz_) || 1;
+      ox = -tx * 0.55 + fx_ * al * 0.85; oz = -tz * 0.55 + fz_ * al * 0.85;
+    } else {
+      const W = v.K ? v.K.W / 2 : 0.9; [px, pz] = safeSpot(v.x + rx * (W + 0.7) + fx_ * 0.25, v.z + rz * (W + 0.7) + fz_ * 0.25, 6);
+      sx = v.x + rx * 0.4 + fx_ * 0.25; sz = v.z + rz * 0.4 + fz_ * 0.25; ox = rx * 0.75 - fx_ * 0.65; oz = rz * 0.75 - fz_ * 0.65;
+      if (v.ai) v.ai.stall = 6; v.throttle = 0; v.brake = 1; if (Math.abs(v.speed) > 3) v.speed *= 0.35;
+    }
+    player.teleport(px, pz, Math.atan2(sx - px, sz - pz)); player.control = false;
+    const p = peds.list.find((pp) => !pp.ch.root.visible && pp.ch.state === 'ok' && !pp.fight);
+    if (p) { p.ch.position.set(sx, groundAt(sx, sz).y + (isFerry ? 0 : 0.25), sz); p.ch.root.rotation.y = Math.atan2(px - sx, pz - sz); p.ch.stopGesture(); p.state = 'stagger'; p.stagT = 0.7; p.knock = [ox * 1.4, oz * 1.4]; p.ch.flinch(ox, oz, 0.7); p.fight = null; p.jacked = true; }
+    jack = { v, t: 0, p, ox, oz, thrown: false, isFerry };
+    audio.play('impact_concrete', { pos: [sx, 1, sz], gain: 0.25, rate: 1.7 });   // door handle / gate latch
+  }
+  function updateJack(dt) {
+    const J = jack; J.t += dt; const ch = player.ch, q = J.p;
+    if (q && !J.thrown && q.ch.state === 'ok') { const hb = q.ch.bones.Bip01_Spine2 || q.ch.bones.Bip01_Head; ch.reachAt = hb ? hb.getWorldPosition(_jv) : null; }
+    if (!J.thrown && J.t > 0.34) {
+      J.thrown = true; ch.reachAt = null; ch.attack('L', { kind: 'hook', dur: 0.42 });
+      if (q && q.ch.state === 'ok') { q.ch.onLand = (imp) => audio.play('impact_concrete', { pos: [q.ch.position.x, 0.3, q.ch.position.z], gain: 0.3 + 0.4 * imp, rate: 0.55 });
+        q.ch.knockDown(J.ox * 4.6, J.oz * 4.6, 0.35); q.state = 'walk';
+        audio.play('impact_flesh', { pos: [q.ch.position.x, 1.2, q.ch.position.z], gain: 0.7, rate: 0.9 }); G.emit('fx:shake', 0.25); peds.scare(q.ch.position.x, q.ch.position.z, 14, 5, q); }
+    }
+    if (J.t > 0.78) { jack = null; player.control = true; ch.reachAt = null; enterVehicle(J.v, true); }
+  }
+  function enterVehicle(v, jacked = false) {
+    if (!jacked && !player.vehicle && !jack && player.ch.state === 'ok' && (v.ai || (v === ferry && mission.step === 'goto' && ferry.driver !== player))) { startJack(v); return; }
     player.vehicle = v; player.ch.root.visible = false; player.speed = 0;
+    if (v.ai && jacked) { v.ai = null; if (wanted.stars === 0 && Math.random() < 0.35) wanted.add(1, 'jacked'); }
     if (v.ai) { // jacked: the driver bails and runs
       const hx = v.x - Math.sin(v.h) * 1.6, hz = v.z + Math.cos(v.h) * 1.6;
       const p = peds.list.find((pp) => !pp.ch.root.visible && pp.ch.state === 'ok');
@@ -215,15 +253,16 @@ export async function create(G, { input, world, fx, quality }) {
   peds.onShoved = (q, down) => { audio.play('impact_flesh', { pos: [q.ch.position.x, 1.2, q.ch.position.z], gain: down ? 0.6 : 0.25, rate: 1.3 });
     if (down) { peds.scare(q.ch.position.x, q.ch.position.z, 10, 4, q); G.emit('fx:shake', 0.3); navigator.vibrate?.(25); peds.onHit(q, 'shove'); if (Math.random() < 0.45) q.comeBack = true; } };
   player.onPunch = (what, kind, t) => {
-    if (what === 'swing') { audio.play('whoosh', { gain: kind === 'hook' ? 0.42 : 0.3, rate: kind === 'jab' ? 1.25 : 1 }); return; }
+    if (what === 'swing') { audio.play('whoosh', { gain: kind === 'hook' || kind === 'uppercut' ? 0.42 : 0.3, rate: kind === 'jab' ? 1.25 : 1 }); return; }
     const fx_ = Math.sin(player.yaw), fz_ = Math.cos(player.yaw);
     const r = peds.punched(t, fx_, fz_, kind);
     if (r === 'block') { state.hitstop = 0.03; G.emit('fx:shake', 0.1); audio.play('impact_concrete', { pos: [t.ch.position.x, 1.5, t.ch.position.z], gain: 0.35, rate: 1.6 }); navigator.vibrate?.(8); return; }   // blocked: a dull tick, no flesh
-    const ko = t.ch.state !== 'ok';
-    navigator.vibrate?.(ko ? 45 : kind === 'hook' ? 30 : 16);
-    state.hitstop = ko ? 0.13 : kind === 'hook' ? 0.1 : 0.07; G.emit('fx:shake', ko ? 0.6 : kind === 'hook' ? 0.45 : 0.25);
+    const ko = t.ch.state !== 'ok', heavy = kind === 'hook' || kind === 'uppercut';
+    if (ko) t.ch.onLand = (imp) => audio.play('impact_concrete', { pos: [t.ch.position.x, 0.3, t.ch.position.z], gain: 0.25 + 0.4 * imp, rate: 0.55 });   // body hits the paving
+    navigator.vibrate?.(ko ? 45 : heavy ? 30 : 16);
+    state.hitstop = ko ? 0.13 : heavy ? 0.1 : 0.07; G.emit('fx:shake', ko ? 0.6 : heavy ? 0.45 : 0.25);
     if (ko) { state.slowmo = 0.45; dropCash(t.ch.position.x + fx_ * 0.6, t.ch.position.z + fz_ * 0.6); }   // knockout: slow-mo beat, wallet drop
-    audio.play('impact_flesh', { pos: [t.ch.position.x, 1.5, t.ch.position.z], gain: kind === 'hook' ? 1 : 0.75, rate: kind === 'jab' ? 1.2 : 0.95 });
+    audio.play('impact_flesh', { pos: [t.ch.position.x, 1.5, t.ch.position.z], gain: heavy ? 1 : 0.75, rate: kind === 'jab' ? 1.2 : 0.95 });
   };
   peds.onPlayerPunched = (p, dx, dz) => {
     if (state.mode !== 'playing') return;
@@ -307,7 +346,8 @@ export async function create(G, { input, world, fx, quality }) {
     if (state.mode === 'playing' && input.pressed('pause')) { setMode('paused'); return; }
     // vehicles enter/exit
     if (state.mode === 'playing') {
-      if (input.pressed('interact')) {
+      if (jack) updateJack(dt);
+      else if (input.pressed('interact')) {
         if (player.vehicle) exitVehicle();
         else if (nearFerry()) enterVehicle(ferry);
         else { const c = nearestCar(); if (c) enterVehicle(c); }
@@ -386,15 +426,15 @@ export async function create(G, { input, world, fx, quality }) {
   title.addEventListener('click', (e) => { if (!e.target.closest('[data-act]')) startGame(); });
   G.game = {
     player, ferry, traffic, peds, wanted, mission, jobs, hud, state, parked: parkedRows,
-    debugWin: () => { if (player.vehicle !== ferry) { if (player.vehicle) exitVehicle(); enterVehicle(ferry); } { const [bx, bz] = mendsBerth(); ferry.place(bx, bz, -1.265); } },
+    debugWin: () => { if (player.vehicle !== ferry) { if (player.vehicle) exitVehicle(); enterVehicle(ferry, true); } { const [bx, bz] = mendsBerth(); ferry.place(bx, bz, -1.265); } },
     debugLose: () => { player.health = 0; },
     debugBusted: () => fail('busted'),
-    boardFerry: () => { player.teleport(14, -126, Math.PI / 2); enterVehicle(ferry); },
+    boardFerry: () => { player.teleport(14, -126, Math.PI / 2); enterVehicle(ferry, true); },
     teleport: (x, z) => player.teleport(x, z, player.yaw),
     leaveVehicle: () => { if (player.vehicle) exitVehicle(true); },
     drive: (x, z, yaw) => {   // photo/debug: put the player behind the wheel of a traffic car at (x, z) facing yaw
       const c = traffic.cars.filter((q) => q.ai && q.K).sort((a, b) => Math.hypot(b.x - x, b.z - z) - Math.hypot(a.x - x, a.z - z))[0]; if (!c) return false;
-      c.place(x, z, Math.PI / 2 - yaw); player.teleport(x, z, yaw); enterVehicle(c); return true; },
+      c.place(x, z, Math.PI / 2 - yaw); player.teleport(x, z, yaw); enterVehicle(c, true); return true; },
     groundY: (x, z) => groundAt(x, z, 999).y,
     start: startGame,
   };

@@ -166,14 +166,15 @@ export function createPeds(G, { avatars, col }) {
     }
     return best;
   };
-  const DMG = { jab: [16, 28], cross: [26, 40], hook: [38, 58] };   // rolled per hit: KOs take 3-5 punches, not a fixed combo
+  const DMG = { jab: [16, 28], cross: [26, 40], hook: [38, 58], uppercut: [44, 66] };   // rolled per hit: KOs take 3-5 punches, not a fixed combo
   S.punched = (p, fx, fz, kind = 'jab') => {
     if (p.ch.state !== 'ok') return;
     if (p.fight && kind === 'jab' && Math.random() < 0.3 && p.ch.guardW > 0.5) { p.ch.flinch(fx, fz, 0.3); S.onBlock?.(p); return 'block'; }   // guarded jab
     const dr = DMG[kind] || [24, 34]; p.hp = (p.hp ?? 100) - (dr[0] + Math.random() * (dr[1] - dr[0]));
     p.ch.stopGesture(); p.ch.atk = null;
-    if (p.hp <= 0 || (kind === 'hook' && p.hp < 30)) {
-      p.ch.knockDown(fx * 3.6, fz * 3.6, 0.3); p.state = 'walk'; p.fight = null;
+    if (p.hp <= 0 || (kind === 'hook' && p.hp < 30) || (kind === 'uppercut' && p.hp < 45)) {
+      const up = kind === 'uppercut', hk = kind === 'hook';
+      p.ch.knockDown(fx * (up ? 2.6 : hk ? 4.2 : 3.6), fz * (up ? 2.6 : hk ? 4.2 : 3.6), 0.3, { lift: up ? 1.4 : 0 }); p.state = 'walk'; p.fight = null;
     } else {
       p.ch.flinch(fx, fz, kind === 'jab' ? 0.6 : kind === 'cross' ? 0.8 : 1); p.state = 'stagger'; p.stagT = 0.42; p.knock = [fx * 2.4, fz * 2.4];
       if (!p.fight && !p.fled) { if (p.kind !== 'jog' && Math.random() < 0.5) p.fight = { t: 0, cd: 0.9 + Math.random() * 0.6, side: 'L' }; else p.fled = true; }

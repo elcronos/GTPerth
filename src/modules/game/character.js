@@ -62,6 +62,8 @@ export class Character {
     this.downT = 0; this.fall = null; this.punchT = 1;
     // upper-body procedural layer (player + fighting peds): punches, guard, hit flinch, swim / jump poses
     this.atk = null; this.guardW = 0; this.guardTarget = 0; this.flinchT = 1; this.flinchDir = new Vector3(); this.swimW = 0; this.airW = 0; this.landT = 1; this.lookYaw = 0;
+    // officers: two-handed pistol aim (aimW, recoil aimKick) and an arm reaching to grab (reachAt world point, reachW)
+    this.aimW = 0; this.aimTarget = 0; this.aimKick = 0; this.aimAt = null; this.reachAt = null; this.reachW = 0;
     this.bones = {};
     inst.obj.traverse((o) => { if (o.isBone) this.bones[o.name] = o; });
     this.walkStyle = 'walk';
@@ -97,12 +99,14 @@ export class Character {
   get atkPhase() { return this.atk ? this.atk.t : 1; }
   flinch(dx, dz, sev = 0.8) { this.flinchT = 0; this.flinchSev = sev; this.flinchDir.set(dx, 0, dz).normalize(); }
   // impulse: {x,z} m/s of the hit; severity 0..1 (1 = killed)
-  knockDown(ix, iz, severity = 0.6) {
+  knockDown(ix, iz, severity = 0.6, { lift = 0 } = {}) {
     if (this.state !== 'ok') { if (this.fall) { this.fall.vx += ix * 0.4; this.fall.vz += iz * 0.4; } return false; }
-    this.stopGesture();
+    this.stopGesture(); this.atk = null; this.aimW = 0; this.reachW = 0;
     const sp = Math.hypot(ix, iz) || 1;
     this.state = 'down'; this.downT = 0;
-    this.fall = { vx: ix, vz: iz, vy: sp < 6 ? 0.4 + sp * 0.2 : Math.min(6, 1.2 + sp * 0.32), y: 0, t: 0, axisX: -iz / sp, axisZ: ix / sp, spin: (Math.random() - 0.5) * 6, rot: 0, dead: severity >= 1 || sp > 15, side: Math.random() < 0.5 ? 1 : -1 };
+    // a punch staggers the victim back a step or two before the legs go; a car or a big hit takes them off their feet
+    const stag = sp < 6 ? 0.16 + Math.random() * 0.18 : 0.03;
+    this.fall = { vx: ix, vz: iz, vy: (sp < 6 ? 0.25 + sp * 0.12 : Math.min(6, 1.2 + sp * 0.32)) + lift, y: 0, t: 0, axisX: -iz / sp, axisZ: ix / sp, spin: (Math.random() - 0.5) * (sp < 6 ? 2.5 : 6), rot: 0, w: sp < 6 ? 0.6 : 2.2 + sp * 0.08, stag, landed: false, bounceT: 9, dead: severity >= 1 || sp > 15, side: Math.random() < 0.5 ? 1 : -1, knee: Math.random() < 0.5 ? 'L' : 'R' };
     this.speed = 0;
     return true;
   }
@@ -188,9 +192,15 @@ export class Character {
       f.vx -= f.vx * Math.min(1, drag * dt); f.vz -= f.vz * Math.min(1, drag * dt);
       this.root.position.x += f.vx * dt; this.root.position.z += f.vz * dt;
       this.root.position.y = groundY + f.y;
-      // knees buckle first (0.18 s), then the body tips over about the hips and settles on the ground
-      const buckle = MathUtils.clamp(f.t / 0.18, 0, 1);
-      if (f.t > 0.1) f.rot = Math.min(Math.PI / 2, f.rot + dt * 4.2);
+      // knees buckle first, then the body topples like a felled pole (angular acceleration grows with the lean),
+      // hits the ground with a small rebound of the torso and settles; head and arms lag behind the trunk
+      const buckle = MathUtils.clamp(f.t / Math.max(0.12, f.stag + 0.06), 0, 1);
+      if (f.t > f.stag) {
+        if (!f.landed) { f.w += (11 + 6 * Math.sin(f.rot + 0.3)) * dt; f.rot += f.w * dt;
+          if (f.rot >= Math.PI / 2) { f.rot = Math.PI / 2; f.landed = true; f.bounceT = 0; f.impact = Math.min(1, f.w / 6); f.w = -f.w * 0.16; this.onLand?.(f.impact); } }
+        else { f.w += 9 * dt; f.rot = Math.min(Math.PI / 2, f.rot + f.w * dt); if (f.rot >= Math.PI / 2) f.w = 0; }
+      } else { f.rot = Math.min(0.32, f.rot + dt * 1.6); }   // stagger: the trunk sways back first
+      f.bounceT += dt;
       // tip over: rotate the body around the horizontal axis perpendicular to the hit, pivoting at the feet
       _v.set(f.axisX, 0, f.axisZ);
       // axis is in world space; convert to root-local (root has heading)
@@ -199,13 +209,24 @@ export class Character {
       _q.setFromAxisAngle(new Vector3(0, 1, 0), f.spin * Math.min(1, f.t) * 0.3);
       this.body.quaternion.premultiply(_q);
       const kk = Math.min(1, f.rot / (Math.PI / 2));
-      pelvisPivot(this.body, 0.95 - 0.3 * buckle * (1 - kk) - 0.8 * kk);
+      const bob = f.bounceT < 0.5 ? 0.05 * (f.impact || 0.5) * Math.sin(f.bounceT * 18) * Math.exp(-f.bounceT * 7) : 0;   // landing rebound
+      pelvisPivot(this.body, 0.95 - 0.3 * buckle * (1 - kk) - 0.8 * kk + Math.abs(bob));
       f.restQ = this.body.quaternion.clone();
-      this.sprawl(Math.min(1, f.t * 3), MathUtils.smoothstep(kk, 0.5, 1));
-      if (f.t < 0.3) for (const sd of ['L', 'R']) { const U = this.bones[`Bip01_${sd}_UpperArm`]; U && U.rotateZ(0.8 * Math.sin(f.t / 0.3 * Math.PI)); }   // arms reach to break the fall
+      this.sprawl(Math.min(1, f.t * 2.4), MathUtils.smoothstep(kk, 0.55, 1));
+      { const B = this.bones;
+        // whiplash: the head snaps away from the blow, then lolls as the body goes down
+        const wl = f.t < 0.35 ? Math.sin(f.t / 0.35 * Math.PI) : 0;
+        if (B.Bip01_Head) { B.Bip01_Head.rotateZ(0.55 * wl); B.Bip01_Neck?.rotateZ(0.3 * wl); }
+        // arms fly up and out while falling, slap down on impact
+        if (!f.landed) for (const [sd, sg] of [['L', 1], ['R', -1]]) { const U = B[`Bip01_${sd}_UpperArm`], Fo = B[`Bip01_${sd}_Forearm`]; const a = Math.min(1, f.t / 0.25);
+          U && (U.rotateZ(0.9 * a), U.rotateY(sg * 0.5 * a)); Fo && Fo.rotateY(-sg * 0.6 * a); }
+        // down and hurt: chest heaves, one knee slowly draws up
+        if (f.landed && f.bounceT > 0.6 && !f.dead) { const h = Math.min(1, (f.bounceT - 0.6) / 1.2), br = Math.sin(this.G.t * 5.2) * 0.04;
+          B.Bip01_Spine2?.rotateZ(br); const T = B[`Bip01_${f.knee}_Thigh`], C = B[`Bip01_${f.knee}_Calf`]; T && T.rotateZ(0.75 * h); C && C.rotateZ(-1.25 * h); }
+        if (f.dead && f.landed) B.Bip01_Spine2?.rotateZ(0); }
       if (kk < 0.8) for (const sd of ['L', 'R']) { const T = this.bones[`Bip01_${sd}_Thigh`], C = this.bones[`Bip01_${sd}_Calf`]; T && T.rotateZ(0.7 * buckle * (1 - kk)); C && C.rotateZ(-1.1 * buckle * (1 - kk)); }
       this.downT += dt;
-      if (!f.dead && this.downT > 4.5 && !air) this.getUp();
+      if (!f.dead && this.downT > (f.impact > 0.7 ? 5.5 : 4.0) && !air && f.landed) this.getUp();
     }
   }
   sprawl(k, ka = k) {
@@ -228,7 +249,10 @@ export class Character {
     if (this.flinchT < 1) this.flinchT = Math.min(1, this.flinchT + dt / 0.5);
     if (this.landT < 1) this.landT = Math.min(1, this.landT + dt / 0.28);
     const atkE = this.atk ? punchCurve(this.atk.t) : 0;
-    const active = (this.climbW || 0) > 0.02 || this.guardW > 0.02 || this.atk || this.flinchT < 1 || this.swimW > 0.02 || this.airW > 0.02 || this.landT < 1 || Math.abs(this.lookYaw) > 0.02;
+    if (this.aimW > 0.001 || this.aimTarget > 0) this.aimW += (this.aimTarget - this.aimW) * Math.min(1, 6 * dt);
+    this.aimKick = Math.max(0, this.aimKick - dt * 7);
+    this.reachW += ((this.reachAt ? 1 : 0) - this.reachW) * Math.min(1, 8 * dt);
+    const active = this.aimW > 0.02 || this.reachW > 0.02 || (this.climbW || 0) > 0.02 || this.guardW > 0.02 || this.atk || this.flinchT < 1 || this.swimW > 0.02 || this.airW > 0.02 || this.landT < 1 || Math.abs(this.lookYaw) > 0.02;
     if (!active || !B.Bip01_R_UpperArm) return;
     this.root.updateMatrixWorld(true);
     const h = this.root.rotation.y, fwd = _f.set(Math.sin(h), 0, Math.cos(h)), right = _r.set(-Math.cos(h), 0, Math.sin(h));
@@ -261,6 +285,29 @@ export class Character {
       const sv = this.flinchSev ?? 0.8; worldRot(B.Bip01_Spine1, ax, 0.4 * fk * sv); worldRot(B.Bip01_Spine2, ax, 0.3 * fk * sv); worldRot(B.Bip01_Head, ax, 0.7 * fk * sv);
       if (!this.atk && this.flinchT < 0.6) { const ak = Math.sin(Math.min(1, this.flinchT / 0.6) * Math.PI) * sv; for (const [sd, sg] of [['L', -1], ['R', 1]]) worldRot(B[`Bip01_${sd}_UpperArm`], right, -0.5 * ak); }   // arms come up to cover
     }
+    // pistol aim: weaver stance, both hands meet in front of the eyes on the line to the target; recoil kicks the
+    // hands up and back and rocks the shoulders
+    if (this.aimW > 0.02 && !this.atk) {
+      const k = this.aimW, Sh = bonePos(B.Bip01_R_UpperArm, _S);
+      const dir = _a.copy(fwd); if (this.aimAt) { dir.subVectors(this.aimAt, Sh); dir.y = MathUtils.clamp(dir.y / Math.max(1, Math.hypot(dir.x, dir.z)), -0.5, 0.5) * Math.hypot(dir.x, dir.z); dir.normalize(); }
+      worldRot(B.Bip01_Spine1, right, -0.06 * k); worldRot(B.Bip01_Spine2, right, 0.06 * k * this.aimKick);
+      worldRot(B.Bip01_Spine1, UP, -0.18 * k);   // blade the body
+      const grip = _T.copy(Sh).addScaledVector(dir, 0.5).addScaledVector(right, -0.13).addScaledVector(UP, 0.06 + 0.07 * this.aimKick).addScaledVector(dir, -0.06 * this.aimKick);
+      armIK(B, 'R', grip, k, _p.copy(UP).multiplyScalar(-1).addScaledVector(right, 0.5));
+      const sup = _T2.copy(grip).addScaledVector(right, 0.05).addScaledVector(UP, -0.04).addScaledVector(dir, -0.03);
+      armIK(B, 'L', sup, k, _p.copy(UP).multiplyScalar(-1).addScaledVector(right, -0.6));
+      fist(B, 'R', k); fist(B, 'L', k * 0.6);
+      for (const sd of ['L', 'R']) { worldRot(B[`Bip01_${sd}_Thigh`], right, 0.12 * k); worldRot(B[`Bip01_${sd}_Calf`], right, -0.22 * k); }
+      if (B.Bip01_Head) worldRot(B.Bip01_Head, right, 0.08 * k);
+      return;
+    }
+    // reaching out to grab (an officer making an arrest, a carjacker pulling a driver out)
+    if (this.reachW > 0.02 && this.reachAt && !this.atk) {
+      const Sh = bonePos(B.Bip01_R_UpperArm, _S), d = _d2.subVectors(this.reachAt, Sh), L = d.length(); if (L > 0.62) d.multiplyScalar(0.62 / L);
+      armIK(B, 'R', _T.copy(Sh).add(d), this.reachW, _p.copy(UP).multiplyScalar(-1).addScaledVector(right, 0.6));
+      const S2 = bonePos(B.Bip01_L_UpperArm, _S2b); armIK(B, 'L', _T2.copy(S2).add(d).addScaledVector(UP, -0.12), this.reachW * 0.8, _p.copy(UP).multiplyScalar(-1).addScaledVector(right, -0.6));
+      worldRot(B.Bip01_Spine1, right, -0.18 * this.reachW);
+    }
     // guard + punch
     const g = Math.max(this.guardW, this.atk ? 1 : 0);
     if (g < 0.02) return;
@@ -276,6 +323,16 @@ export class Character {
       const tw = (this.atk.kind === 'hook' ? 0.55 : 0.38) * atkE * sgn;
       worldRot(B.Bip01_Spine, UP, tw * 0.3); worldRot(B.Bip01_Spine1, UP, tw * 0.35); worldRot(B.Bip01_Spine2, UP, tw * 0.35);
       worldRot(B.Bip01_Spine1, right, -0.12 * atkE);
+      // weight transfer: hips turn with the shoulders, the rear heel lifts and pivots, the lead knee takes the load,
+      // the head slips off the centre line; an uppercut dips the knees in the wind-up and drives up through the legs
+      const e = Math.max(0, atkE), wind = Math.max(0, -atkE) * 4;
+      worldRot(B.Bip01_Pelvis, UP, tw * 0.35);
+      const rear = side === 'R' ? 'R' : 'L', lead = rear === 'R' ? 'L' : 'R';
+      worldRot(B[`Bip01_${rear}_Thigh`], right, -0.16 * e); worldRot(B[`Bip01_${rear}_Foot`], right, 0.35 * e);
+      worldRot(B[`Bip01_${lead}_Thigh`], right, 0.2 * e); worldRot(B[`Bip01_${lead}_Calf`], right, -0.32 * e);
+      if (B.Bip01_Head) worldRot(B.Bip01_Head, UP, -tw * 0.35);
+      if (this.atk.kind === 'uppercut') { const dip = Math.min(1, wind) * (1 - e); this.body.position.y -= 0.09 * dip - 0.03 * e; this.body.updateMatrixWorld(true);
+        for (const sd of ['L', 'R']) { worldRot(B[`Bip01_${sd}_Thigh`], right, 0.4 * dip); worldRot(B[`Bip01_${sd}_Calf`], right, -0.7 * dip); } worldRot(B.Bip01_Spine1, right, 0.15 * dip - 0.12 * e); }
     }
     for (const [sd, sg] of [['L', -1], ['R', 1]]) {
       const S = bonePos(B[`Bip01_${sd}_UpperArm`], _S);
@@ -286,11 +343,12 @@ export class Character {
         const tgt = this.atk.target?.();
         const strike = tgt ? _T.copy(tgt).addScaledVector(fwd, -0.08).addScaledVector(UP, -0.06) : _T.copy(S).addScaledVector(fwd, 0.62).addScaledVector(right, -sg * 0.12).addScaledVector(UP, 0.03);
         if (this.atk.kind === 'hook') strike.addScaledVector(right, sg * 0.08);
+        if (this.atk.kind === 'uppercut') { const low = _T3.copy(S).addScaledVector(fwd, 0.28).addScaledVector(UP, -0.3).addScaledVector(right, -sg * 0.06); const u = Math.max(0, atkE); strike.lerpVectors(low, strike, Math.min(1, u * 1.15)); strike.addScaledVector(UP, -0.04); }
         const dS = _d2.subVectors(strike, S); const reach = 0.6; if (dS.length() > reach) strike.copy(S).addScaledVector(dS.normalize(), reach);
         T = _T2.copy(guard).lerp(strike, Math.max(0, atkE)); if (atkE < 0) T.addScaledVector(fwd, 0.08 * atkE);
         w = 1;
       }
-      const pole = _p.copy(UP).multiplyScalar(-1).addScaledVector(right, sg * (this.atk?.kind === 'hook' && sd === side ? 1.4 : 0.35)).addScaledVector(fwd, -0.15);
+      const pole = _p.copy(UP).multiplyScalar(-1).addScaledVector(right, sg * (this.atk?.kind === 'hook' && sd === side ? 1.4 : 0.35)).addScaledVector(fwd, this.atk?.kind === 'uppercut' && sd === side ? 0.5 : -0.15);
       armIK(B, sd, T, w, pole);
       fist(B, sd, w);
     }
@@ -308,6 +366,7 @@ function rootAt(rz, t) { for (let i = 2; i < rz.length; i += 2) if (rz[i] >= t) 
 // rotate the body about the hips (not the feet): keep the pelvis at height h above the root
 const _pp = new Vector3();
 function pelvisPivot(body, h) { _pp.set(0, 0.95, 0).applyQuaternion(body.quaternion); body.position.set(-_pp.x, h - _pp.y, -_pp.z); }
+const _T3 = new Vector3(), _S2b = new Vector3();
 const UP = new Vector3(0, 1, 0), _f = new Vector3(), _r = new Vector3(), _a = new Vector3(), _p = new Vector3(), _S = new Vector3(), _T = new Vector3(), _T2 = new Vector3(), _G = new Vector3(), _d2 = new Vector3();
 const _E2 = new Vector3(), _H2 = new Vector3(), _dir = new Vector3(), _n = new Vector3(), _from = new Vector3(), _to = new Vector3(), _qa = new Quaternion(), _qw = new Quaternion(), _qp = new Quaternion();
 function bonePos(b, out) { return b.getWorldPosition(out); }
