@@ -5,6 +5,7 @@
 import { Vector3 } from 'three';
 import { NORTH_LAND, SOUTH_LAND, ISLAND, ISLAND_POLY, HEIRISSON, ROADS, ZONES, NARROWS, FREEWAY, heightAt } from '../../map.js';
 import { OSM_MASK } from '../../assets/osm_mask.js';
+import { ZONE } from '../../zone.js';
 
 const $ = (s) => document.querySelector(s);
 export function createHUD(G, { col, footprints }) {
@@ -52,6 +53,12 @@ export function createHUD(G, { col, footprints }) {
     mx.scale(zoom, zoom);
     mx.translate(-(px - MAP.x0) * MAP.s, -(pz - MAP.z0) * MAP.s);
     mx.drawImage(map, 0, 0);
+    // KEVIN's cordon: everything outside the playable area is dimmed, the edge drawn as an orange dashed line
+    { const P = ZONE.map((p) => [(p[0] - MAP.x0) * MAP.s, (p[1] - MAP.z0) * MAP.s]);
+      mx.beginPath(); mx.rect(-1e4, -1e4, 3e4, 3e4); P.forEach((p, i) => (i ? mx.lineTo(p[0], p[1]) : mx.moveTo(p[0], p[1]))); mx.closePath();
+      mx.fillStyle = 'rgba(6, 4, 10, 0.55)'; mx.fill('evenodd');
+      mx.beginPath(); P.forEach((p, i) => (i ? mx.lineTo(p[0], p[1]) : mx.moveTo(p[0], p[1]))); mx.closePath();
+      mx.setLineDash([10 / zoom, 7 / zoom]); mx.strokeStyle = '#ff8a3c'; mx.lineWidth = 3 / zoom; mx.stroke(); mx.setLineDash([]); }
     // GPS route (pink)
     if (H.route && H.route.length) {
       mx.strokeStyle = '#ff3d8b'; mx.lineWidth = 7 / zoom; mx.lineCap = 'round'; mx.lineJoin = 'round';
@@ -91,7 +98,7 @@ export function createHUD(G, { col, footprints }) {
     setTimeout(() => n.classList.add('out'), 7500); setTimeout(() => n.remove(), 8200);
     G.emit('hud:msg');
   };
-  const chatPool = ['bro STOLE THE ZOO FERRY 💀💀', 'transperth about to send a strongly worded email', 'nah this is so perth', 'free ferry rides lets gooo', 'water police on the way 🚨', 'not the elephant ferry 😭', 'mends st or bust', 'this is the most WA thing ever', 'who let bro cook', 'quokka energy', 'he really said smartrider who', 'ratio + stolen ferry', 'zoo is gonna be closed by the time u get there lol', 'clip it clip it'];
+  const chatPool = ['bro STOLE THE ZOO FERRY 💀💀', 'KEVIN if you are reading this my snags are innocent', 'saving the world via public transport is so perth', 'kevin ruined my sausage sizzle 😭', 'GO GO GO the clock 😱', 'transperth about to send a strongly worded email', 'nah this is so perth', 'free ferry rides lets gooo', 'water police on the way 🚨', 'not the elephant ferry 😭', 'mends st or bust', 'this is the most WA thing ever', 'who let bro cook', 'quokka energy', 'he really said smartrider who', 'ratio + stolen ferry', 'zoo is gonna be closed by the time u get there lol', 'clip it clip it'];
   const names = ['dazza_08', 'shaz.wa', 'quokkaqueen', 'freo_kid', 'perthpete', 'mandurahmate', 'sk8rboi_6000', 'kingspark_karen', 'scarbs_surf', 'joondal_up'];
   let liveT = 0, viewers = 0;
   H.goLive = (dur = 20) => { liveT = dur; viewers = 2300 + Math.random() * 1000; B.live.hidden = false; };
@@ -120,6 +127,12 @@ export function createHUD(G, { col, footprints }) {
     B.pkey.textContent = key; B.ptext.textContent = text; B.prompt3d.classList.add('on');
   };
   let bigT = 0;
+  // the mission clock: KEVIN's countdown, top centre; under 30 s it turns red and pulses
+  let tmShown = -1;
+  H.timer = (sec, bonus) => { if (!B.timer) return; if (sec == null) { B.timer.hidden = true; tmShown = -1; return; } B.timer.hidden = false;
+    if (bonus) { B.timer.classList.remove('bonus'); void B.timer.offsetWidth; B.timer.classList.add('bonus'); }
+    const s = Math.ceil(sec); if (s === tmShown) return; tmShown = s; B.timerv.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+    B.timer.classList.toggle('low', s <= 30); if (s <= 10) { B.timer.classList.remove('tick'); void B.timer.offsetWidth; B.timer.classList.add('tick'); } };
   H.big = (kind, title, sub, dur = 5) => { B.big.className = 'big on ' + kind; B.bigtitle.textContent = title; B.bigsub.textContent = sub || ''; bigT = dur; };
   H.hideBig = () => { B.big.className = 'big'; bigT = 0; };
   let dmgT = 0; H.hit = () => { dmgT = 0.35; B.damage.classList.add('hit'); };

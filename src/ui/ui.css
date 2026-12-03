@@ -232,3 +232,23 @@ body.touch .loc { left: auto; right: calc(14px + env(safe-area-inset-right)); to
 /* short desktop windows (laptops with the browser chrome, split screen): the checklist, objective and place name stop overlapping */
 @media (max-height: 560px) { body:not(.touch) .mcard { top: 92px; min-width: 0; padding: 6px 10px 8px; } body:not(.touch) .mc-t { font-size: 15px; } body:not(.touch) .mc-s { font-size: 12px; }
   body:not(.touch) .objective { font-size: 16px; bottom: 36px; max-width: 50vw; } body:not(.touch) .loc { transform: scale(.68); transform-origin: bottom right; right: 16px; bottom: 16px; } }
+/* the mission clock (KEVIN's countdown) */
+.timer { position: absolute; left: 50%; top: 18px; transform: translateX(-50%); display: flex; align-items: baseline; gap: 10px; padding: 6px 16px 7px; border-radius: 12px;
+  background: rgba(8, 6, 14, .6); border: 1px solid rgba(255, 140, 60, .45); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); box-shadow: 0 4px 24px rgba(0,0,0,.35); }
+.timer .tm-k { font: 800 12px/1 var(--sans); letter-spacing: .22em; color: #ff9a3c; }
+.timer .tm-k::before { content: ''; display: inline-block; width: 9px; height: 12px; margin-right: 6px; vertical-align: -1px; background: linear-gradient(0deg, #ff4d1f, #ffc23c); border-radius: 50% 50% 45% 45% / 60% 60% 40% 40%; }
+.timer .tm-v { font: 800 30px/1 var(--sans); font-variant-numeric: tabular-nums; color: #fff; text-shadow: 0 1px 3px #000; min-width: 3.1ch; text-align: right; }
+.timer.low { border-color: rgba(255, 60, 60, .8); background: rgba(60, 4, 8, .65); }
+.timer.low .tm-v { color: #ff4d4d; }
+.timer.tick { animation: tmTick .5s ease-out; }
+@keyframes tmTick { 0% { transform: translateX(-50%) scale(1.18); } 100% { transform: translateX(-50%) scale(1); } }
+body.touch .timer { top: auto; left: auto; right: calc(84px + env(safe-area-inset-right)); top: calc(112px + env(safe-area-inset-top)); transform: scale(.85); transform-origin: top right; }
+body.touch .timer.tick { animation: none; }
+.big.kevin .big-title { background: linear-gradient(180deg, #ffe08a, #ff7a1a 55%, #d11a00); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 4px 30px rgba(255, 80, 0, .6)); }
+.pitch { margin: 2.2vh 0 0; max-width: 34em; font: 500 clamp(13px, 1.25vw, 18px)/1.45 var(--sans); color: rgba(255,255,255,.88); text-shadow: var(--shadow); }
+.pitch b { color: #ffb347; font-weight: 800; }
+body.touch .pitch { font-size: 12px; max-width: 28em; margin-top: 1.2vh; }
+.timer.bonus { animation: tmBonus 1.6s ease-out; }
+@keyframes tmBonus { 0%, 30% { border-color: #5dff8a; box-shadow: 0 0 28px rgba(93, 255, 138, .7); } 100% { border-color: rgba(255, 140, 60, .45); box-shadow: 0 4px 24px rgba(0,0,0,.35); } }
+.timer.bonus .tm-v { animation: tmBonusV 1.6s ease-out; }
+@keyframes tmBonusV { 0%, 30% { color: #5dff8a; } 100% { color: #fff; } }

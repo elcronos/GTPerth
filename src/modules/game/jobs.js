@@ -4,8 +4,9 @@
 //   HEAT       get spotted (2 stars) and lose the cops within the time limit
 //   COLLECT    a bloke owes Shaz money: find him and knock him out, then grab the cash
 import { ROADS, isLand } from '../../map.js';
+import { inZone } from '../../zone.js';
 
-const DROPS = [[274, -149, 'the lock-up on Barrack Street'], [-156, -392, 'the Mounts Bay Road car park'], [568, -83, 'the Terrace Road lay-by']];
+const DROPS = [[274, -149, 'the lock-up on Barrack Street'], [-383, 1728, 'the Perth Zoo car park'], [-362, 1503, 'the BP on Mends Street']];   // all inside KEVIN's cordon
 const roadPts = []; for (const r of ROADS) if (r.traffic !== false) for (const p of r.pts) if (isLand(p[0], p[1])) roadPts.push(p);
 
 export function createJobs(G, { hud, getPlayer, traffic, peds, wanted, events }) {
@@ -19,7 +20,7 @@ export function createJobs(G, { hud, getPlayer, traffic, peds, wanted, events })
   function offer() {
     const [px, pz] = pos(), kinds = ['boost', 'heat', 'collect'], kind = kinds[J.count % 3];
     if (kind === 'boost') {
-      const cars = traffic.cars.filter((c) => !c.police && c.K && !c.K.bus && !c.wrecked && Math.hypot(c.x - px, c.z - pz) > 60 && Math.hypot(c.x - px, c.z - pz) < 320);
+      const cars = traffic.cars.filter((c) => !c.police && c.K && !c.K.bus && !c.wrecked && inZone(c.x, c.z) && Math.hypot(c.x - px, c.z - pz) > 60 && Math.hypot(c.x - px, c.z - pz) < 320);
       if (!cars.length) { J.wait = 10; return; }
       const car = cars[Math.floor(Math.random() * cars.length)]; car.keep = true;
       const drop = DROPS.slice().sort((a, b) => Math.hypot(b[0] - car.x, b[1] - car.z) - Math.hypot(a[0] - car.x, a[1] - car.z))[0];
@@ -31,7 +32,7 @@ export function createJobs(G, { hud, getPlayer, traffic, peds, wanted, events })
       hud.message('SHAZ', 'Need the cops looking the other way for a bit. Make some noise, then <b>lose them</b>.', 'S');
       hud.objective('Get <b>2 stars</b>: knock someone out, then do it again with the cops watching, or nick a cop car.');
     } else {
-      const cand = peds.list.filter((q) => q.ch.state === 'ok' && q.kind !== 'idle' && q.ch.root.visible && Math.hypot(q.ch.position.x - px, q.ch.position.z - pz) > 25 && Math.hypot(q.ch.position.x - px, q.ch.position.z - pz) < 120);
+      const cand = peds.list.filter((q) => q.ch.state === 'ok' && inZone(q.ch.position.x, q.ch.position.z) && q.kind !== 'idle' && q.ch.root.visible && Math.hypot(q.ch.position.x - px, q.ch.position.z - pz) > 25 && Math.hypot(q.ch.position.x - px, q.ch.position.z - pz) < 120);
       if (!cand.length) { J.wait = 10; return; }
       const mark = cand[Math.floor(Math.random() * cand.length)]; mark.hp = 140; mark.fled = true; mark.isMark = true;
       J.active = { kind, mark, t: 0, stage: 'find', pay: 1000 + Math.round(Math.random() * 10) * 100 };

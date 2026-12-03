@@ -253,6 +253,19 @@ export function create(G, { awnings = [], footprints = [], colliders = [], lamps
     }
   }
 
+  // ---------- 5. the Perth Zoo entry court on Labouchere Rd: the finish line of THE ZOO RUN. An arch across the mouth
+  // of the court (two rendered pillars, a green steel beam with the name), facing the road
+  {
+    const x = -371, z0 = 1811.5, z1 = 1829, zc = (z0 + z1) / 2, y = heightAt(x, zc), span = z1 - z0;
+    k.push(x, y, zc, -Math.PI / 2);   // local +z faces west, out to the road; local x runs along the court mouth
+    for (const s of [-1, 1]) { k.box(1.1, 5.2, 1.1, 'zooPillar', { at: [s * span / 2, 2.6, 0], r: 0.03 }); k.box(1.3, 0.25, 1.3, 'zooTrim', { at: [s * span / 2, 5.25, 0], r: 0.02 });
+      colliders.push({ circle: [x, zc - s * span / 2, 0.75] }); }
+    k.box(span + 1.4, 1.0, 0.5, 'zooGreen', { at: [0, 4.55, 0], r: 0.03 });
+    k.pop();
+    const n = [-1, 0], draw = (g, X, Y) => { g.fillStyle = '#1f4d2b'; g.fillRect(X, Y, CW, CH); g.fillStyle = '#f3e9c6'; g.font = '800 78px Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('PERTH ZOO', X + CW / 2, Y + CH / 2 + 4); };
+    addSign('PERTH ZOO', null, [x - 0.27, y + 4.55, zc], n, 3.8, 0.95, draw);
+  }
+
   // ---------- build
   const mats = {
     concrete: std(0xffffff, 0.86, 0), meerkat: std(0x2a2724, 0.98, 0), granite: std(0x6b6b6b, 0.4, 0),
@@ -260,7 +273,7 @@ export function create(G, { awnings = [], footprints = [], colliders = [], lamps
     lace: std(0x1d2a22, 0.5, 0.4, { map: lace, alphaTest: 0.5, side: DoubleSide }),
     bpGreen: std(0x0b7a3e, 0.4, 0.2), bpYellow: std(0xf2c400, 0.45, 0.1), bpWhite: std(0xeef0ee, 0.5, 0.1), bpSoffit: std(0xe9ebe8, 0.6, 0.05),
     bpLight: night(std(0x222222, 0.3, 0, { emissive: new Color(1.0, 0.97, 0.92), emissiveIntensity: 0.6 }), 0.6, 7), bpScreen: night(std(0x0a0a0a, 0.2, 0, { emissive: new Color(0.3, 0.8, 1.0), emissiveIntensity: 0.3 }), 0.3, 1.2),
-    rubberK: std(0x161616, 0.7, 0),
+    rubberK: std(0x161616, 0.7, 0), zooPillar: std(0xd9cdb4, 0.85, 0), zooTrim: std(0xb8ab90, 0.8, 0), zooGreen: std(0x1f4d2b, 0.5, 0.3),
   };
   k.bakeAO({ radius: 0.5, samples: 6, strength: 0.5 });
   const built = k.build(mats); built.name = 'mends-kit'; group.add(built);

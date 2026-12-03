@@ -16,6 +16,9 @@
    "msg": "mission starts: go to the jetty"
   },
   {
+   "eval": "__G.game.mission.clock = 900"
+  },
+  {
    "eval": "[__G.game.player.x, __G.game.player.z]",
    "as": "p0"
   },
@@ -172,34 +175,16 @@
    "wait": 3000
   },
   {
-   "assert": "__G.game.mission.step === 'evade'",
-   "msg": "berthing at Mends Street: now lose the cops"
+   "assert": "__G.game.mission.step === 'zoo'",
+   "msg": "berthing at Mends Street: now get to Perth Zoo"
   },
   {
-   "assert": "__G.game.wanted.stars >= 2",
-   "msg": "still wanted on arrival"
+   "assert": "!document.querySelector('[data-bind=timer]').hidden && /\\d:\\d\\d/.test(document.querySelector('[data-bind=timerv]').textContent)",
+   "msg": "KEVIN's countdown is on screen"
   },
   {
-   "assert": "!!document.querySelector('[data-bind=mcard]') && !document.querySelector('[data-bind=mcard]').hidden",
+   "assert": "!document.querySelector('[data-bind=mcard]').hidden",
    "msg": "mission checklist card is showing"
-  },
-  {
-   "eval": "__G.game.wanted.clear()"
-  },
-  {
-   "waitFor": "__G.game.mission.step === 'passed'",
-   "timeout": 240000
-  },
-  {
-   "assert": "__G.game.mission.step === 'passed'",
-   "msg": "losing the cops passes the mission (WIN)"
-  },
-  {
-   "assert": "__G.game.hud.cash >= 50000",
-   "msg": "reward paid"
-  },
-  {
-   "shot": "mission-passed"
   },
   {
    "press": "interact",
@@ -212,6 +197,46 @@
   {
    "assert": "!__G.game.player.vehicle && !__G.game.player.swimming && __G.game.player.y > 0.5",
    "msg": "leaving the ferry at Mends Street ties it up and puts you on the jetty deck"
+  },
+  {
+   "eval": "(()=>{const g=__G.game,P=g.player; g.wanted.clear(); P.teleport(-366,1852,0); return [P.x,P.z]})()"
+  },
+  {
+   "move": [
+    0,
+    1
+   ],
+   "ms": 6000
+  },
+  {
+   "assert": "__G.game.player.z < 1868 && __G.game.player.z > 1850",
+   "msg": "KEVIN's cordon holds the player inside (Labouchere Rd closure south of the Zoo)"
+  },
+  {
+   "eval": "__G.game.teleport(-363, 1819)"
+  },
+  {
+   "waitFor": "__G.game.mission.step === 'passed'",
+   "timeout": 240000
+  },
+  {
+   "assert": "__G.game.mission.step === 'passed'",
+   "msg": "reaching the Zoo gates in time saves the world (WIN)"
+  },
+  {
+   "assert": "__G.game.hud.cash >= 50000",
+   "msg": "reward paid"
+  },
+  {
+   "assert": "/WORLD SAVED/.test(document.querySelector('[data-bind=bigtitle]').textContent)",
+   "msg": "WORLD SAVED screen"
+  },
+  {
+   "assert": "document.querySelector('[data-bind=timer]').hidden",
+   "msg": "the clock goes away after the win"
+  },
+  {
+   "shot": "mission-passed"
   },
   {
    "eval": "__G.game.debugLose()"
@@ -248,6 +273,28 @@
   {
    "waitFor": "__G.game.state.mode === 'playing'",
    "timeout": 120000
+  },
+  {
+   "eval": "(()=>{const M=__G.game.mission; M.done=false; M.start(); M.clock=0.6; return M.step})()"
+  },
+  {
+   "waitFor": "__G.game.state.mode === 'dead'",
+   "timeout": 120000
+  },
+  {
+   "assert": "__G.game.state.kind === 'kevin' && /KEVIN WINS/.test(document.querySelector('[data-bind=bigtitle]').textContent)",
+   "msg": "out of time: KEVIN WINS (LOSE)"
+  },
+  {
+   "shot": "kevin-wins"
+  },
+  {
+   "waitFor": "__G.game.state.mode === 'playing'",
+   "timeout": 120000
+  },
+  {
+   "assert": "__G.game.mission.step === 'goto' && __G.game.mission.clock > 200",
+   "msg": "the run restarts with a fresh clock"
   },
   {
    "press": "pause",

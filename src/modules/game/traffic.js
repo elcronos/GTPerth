@@ -3,12 +3,23 @@
 // "jacked" handling (driver bails out and runs). Spawns around the player, despawns far away.
 import { Car, CAR_COLORS } from './vehicles.js';
 import { SIGNALS } from '../../map.js';
+import { inZone, clipToZone } from '../../zone.js';
 
 const KINDS = ['sedan', 'sedan', 'hatch', 'suv', 'ute', 'sedan', 'hatch', 'suv', 'bus'];
 let T_signal = null;
 export function createTraffic(G, { lanes, M, col, peds, getPlayer }) {
   const cars = [];
-  const usable = lanes.filter((l) => !/St Georges|Hay Street|Mill Point|Mends|South Perth/.test(l.road) || true);
+  // lanes stop short of KEVIN's road closures (the cordon around the playable area): a lane that crosses the edge is cut
+  // into the parts inside, 7 m short of the barricades; traffic queues at a closure and only leaves when nobody is looking
+  const usable = [];
+  for (const l of lanes) {
+    let all = true; for (let i = 0; i < l.pts.length - 1 && all; i++) { const a = l.pts[i], b = l.pts[i + 1]; for (let k = 0; k <= 4; k++) if (!inZone(a[0] + (b[0] - a[0]) * k / 4, a[1] + (b[1] - a[1]) * k / 4)) { all = false; break; } }
+    if (all) { usable.push(l); continue; }
+    const e = l.pts[l.pts.length - 1];
+    for (const run of clipToZone(l.pts, 7)) { const re = run[run.length - 1];
+      let len = 0; for (let i = 1; i < run.length; i++) len += Math.hypot(run[i][0] - run[i - 1][0], run[i][1] - run[i - 1][1]); if (len < 20) continue;
+      usable.push({ ...l, pts: run, cut: Math.hypot(re[0] - e[0], re[1] - e[1]) > 1 }); }
+  }
   const lens = usable.map((l) => { let s = 0; for (let i = 1; i < l.pts.length; i++) s += Math.hypot(l.pts[i][0] - l.pts[i - 1][0], l.pts[i][1] - l.pts[i - 1][1]); return s; });
   function pointOn(l, d) {
     for (let i = 1; i < l.pts.length; i++) {
@@ -27,6 +38,7 @@ export function createTraffic(G, { lanes, M, col, peds, getPlayer }) {
     return cands.length ? cands[Math.floor(Math.random() * cands.length)] : -1;
   }
   const _cf = new G.camera.position.constructor();
+  const seen = (c) => { const cp = G.camera.position, cf = G.camera.getWorldDirection(_cf), dx = c.x - cp.x, dz = c.z - cp.z, d = Math.hypot(dx, dz); return d < 170 && (dx * cf.x + dz * cf.z) / (d || 1) > 0.1; };
   // ---- junction control: lane ends cluster into junctions; 3+ approaches = signalised (two-phase cycle with
   // all-red), otherwise a reservation box so crossing cars take turns instead of ploughing into each other
   const JC = 16, jmap = new Map(), laneJ = usable.map((l, i) => {
@@ -85,7 +97,10 @@ export function createTraffic(G, { lanes, M, col, peds, getPlayer }) {
         const ai = c.ai, l = usable[ai.li];
         // progress along the lane
         ai.d += Math.max(0, c.speed) * dt;
-        if (ai.d > lens[ai.li] - 6) { const n = nextLane(l); if (n >= 0) { ai.li = n; ai.d = 0; } else if (c.keep) { c.ai = null; c.brake = 1; c.throttle = 0; } else { c.dispose(); cars.splice(i, 1); continue; } }
+        if (ai.d > lens[ai.li] - 6) { const n = l.cut ? -1 : nextLane(l);
+          if (n >= 0) { ai.li = n; ai.d = 0; } else if (c.keep) { c.ai = null; c.brake = 1; c.throttle = 0; }
+          else if (l.cut && seen(c)) { ai.d = lens[ai.li] - 6; }   // queued at a road closure while the player watches
+          else { c.dispose(); cars.splice(i, 1); continue; } }
         const look = 7 + Math.max(0, c.speed) * 0.6;
         const [tx, tz] = pointOn(usable[ai.li], Math.min(lens[ai.li], ai.d + look));
         const want = Math.atan2(tz - c.z, tx - c.x);
@@ -108,6 +123,7 @@ export function createTraffic(G, { lanes, M, col, peds, getPlayer }) {
           if (J.occ === c && rem > 30) J.occ = null;
           for (const jj of [J]) if (jj.occ && (!jj.occ.ai || Math.hypot(jj.occ.x - jj.x, jj.occ.z - jj.z) > 16)) jj.occ = null;
           for (const sp of laneStops[ai.li]) { const r = sp.d - ai.d; if (r > 2.5 && r < 26 && ((G.t || 0) + sp.off) % 34 >= 22) gap = Math.min(gap, r - 4); }
+          if (l.cut && rem < 16) gap = Math.min(gap, rem - 6);   // pull up at the barricade
           if (ai.stall > 0) { ai.stall -= dt; gap = Math.min(gap, 0); }
           // a car wedged for ages where nobody is looking quietly goes away (no permanent pile-ups)
           ai.stuck = Math.abs(c.speed) < 0.3 ? (ai.stuck || 0) + dt : 0;

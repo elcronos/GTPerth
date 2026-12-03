@@ -11,9 +11,9 @@ cannot make well.
 |---|---|---|---|
 | Every mission has an always-visible objective line and a step list | One objective string, easy to miss | Objective line pops in on every change, and a "THE ZOO RUN" checklist card shows the four steps with the current one highlighted | Voice-over lines |
 | A world marker shows where to go | Mini-map blip only | Yellow light column with a pulsing ground ring at the next goal, hidden once you're there | |
-| Each mission teaches a different core verb | Board ferry, then berth = win | On foot to the jetty, then hijack (F), then a boat chase across Perth Water, then lose the cops on land | Shooting, a second vehicle type in the chase |
+| Each mission teaches a different core verb, with a reason to care | Board ferry, then berth = win | A four-minute race to save the world from KEVIN, a rogue BBQ AI: run to the jetty, hijack the ferry (F), a boat chase with a helicopter, then steal a car on Mends St to reach Perth Zoo before the clock runs out | Shooting |
 | Escalation mid-mission | Fixed 2 stars | Halfway across, the response jumps to 3 stars and POLAIR takes off (scanner message) | |
-| Win screen and payout | Small banner | MISSION PASSED card, $50,000, then free roam | A cinematic camera on the berth |
+| Win and lose screens | Small banner | WORLD SAVED with the time to spare and a time bonus, or KEVIN WINS and a fresh run | A cinematic camera at the Zoo gates |
 
 ## 2. Wanted system
 
@@ -45,7 +45,11 @@ cannot make well.
 | Believable trees | Blob canopies | Painted leaf-sprig textures for gums and plane trees, drooping peppermints | Photogrammetry or SpeedTree-class models |
 | No typographic tells | En and em dashes in UI text | None left in the shipped build | |
 
-## 5. Out of scope for this demo
+## 5. Scope control
+
+The demo only lets you go where it is finished. KEVIN's cordon (src/zone.js) closes the city: ROAD CLOSED barricades across every road out, temporary fencing between them and a buoy line on the river. You can still see all of Perth past them. Traffic queues at the closures, side jobs only use places inside, and the minimap dims everything outside.
+
+## 6. Out of scope for this demo
 
 - Rigged photoreal characters. Tripo can make static meshes, but they arrive unrigged. The current Rocketbox characters are already rigged and animated, so swapping would cost animation quality.
 - Voice acting, licensed radio, a cutscene pipeline.

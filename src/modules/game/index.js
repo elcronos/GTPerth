@@ -18,6 +18,7 @@ import { createPolice } from './police.js';
 import { createHUD } from './hud.js';
 import { createAudio } from './audio.js';
 import { createMission, REWARD } from './mission.js';
+import { inZone, ZONE } from '../../zone.js';
 import { createTouchControls } from './touch.js';
 
 export async function create(G, { input, world, fx, quality }) {
@@ -74,11 +75,16 @@ export async function create(G, { input, world, fx, quality }) {
   events.onRam = (j) => { hud.hit(); audio.play('impact_metal', { pos: [ferry.x, 1, ferry.z], gain: Math.min(1, j / 6) }); G.emit('fx:shake', Math.min(1, j / 8)); };
   events.onBusted = () => fail('busted');
   events.onEvaded = () => hud.message('POLICE SCANNER', 'All units, suspect lost. Resume patrol.', '📻');
-  events.onPassed = () => {
+  events.onPassed = ({ left = 0, bonus = 0 } = {}) => {
     state.passedT = 0.01;
-    hud.big('passed', 'MISSION PASSED', 'THE ZOO RUN  ·  +$' + REWARD.toLocaleString('en-AU'), 6);
-    hud.addCash(REWARD); audio.play('pickup', { bus: 'ui', gain: 0.8 });
-    setTimeout(() => { wanted.clear(); hud.message('SHAZ', 'Legend. Money\'s in. Grab a feed on Mends Street and lie low. Perth\'s yours.', 'S'); hud.objective('Free roam: <b>Perth</b> is yours.'); setTimeout(() => hud.objective(''), 6000); }, 2500);
+    const mm = Math.floor(left / 60), ss = String(left % 60).padStart(2, '0');
+    hud.big('passed', 'WORLD SAVED', `THE ZOO RUN  ·  ${mm}:${ss} to spare  ·  +$${(REWARD + bonus).toLocaleString('en-AU')}`, 6.5);
+    hud.addCash(REWARD + bonus); audio.play('pickup', { bus: 'ui', gain: 0.8 });
+    hud.message('DR SHEILA · PERTH ZOO', 'Plugged in! KEVIN is offline. The croc is unharmed and every sausage on Earth is safe. You absolute legend.', '🐊');
+    setTimeout(() => hud.message('KEVIN', 'This is not over. I still control one toaster in Mandurah.', '🔥'), 3500);
+    setTimeout(() => { wanted.clear(); hud.message('WA POLICE', 'Perth Zoo has explained everything. Mostly. You are free to go. Please return the ferry.', '📻');
+      hud.objective('Free roam: <b>Perth</b> is yours.'); setTimeout(() => hud.objective(''), 6000); }, 7000);
+    setTimeout(() => hud.message('SHAZ', 'Saw you on the news, ferry thief. I\'ve got work if you want it. I\'ll text you.', 'S'), 13000);
   };
   events.onFail = (kind) => fail(kind === 'ferry' ? 'ferry' : kind);
   function fail(kind) {
@@ -86,8 +92,9 @@ export async function create(G, { input, world, fx, quality }) {
     state.mode = 'dead'; state.deadT = 0; state.deadStart = performance.now(); state.kind = kind; player.control = false;
     if (kind === 'ferry') { fx.explosion?.({ x: ferry.x, y: ferry.y + 2, z: ferry.z }, { scale: 2.2 }); audio.play('explosion_near', { pos: [ferry.x, 2, ferry.z], gain: 1 }); }
     if (kind === 'busted') hud.big('busted', 'BUSTED', 'WA Police', 4.5);
+    else if (kind === 'kevin') { hud.big('kevin', 'KEVIN WINS', 'Every BBQ on Earth just hit MAXIMUM. Try again.', 4.5); hud.message('KEVIN', 'Delicious. Global sausage meltdown achieved.', '🔥'); }
     else hud.big('wasted', 'WASTED', kind === 'ferry' ? 'The ferry went down' : '', 4.5);
-    if (kind !== 'busted' && player.ch.state === 'ok' && !player.vehicle) player.ch.knockDown(Math.sin(player.yaw) * -2, Math.cos(player.yaw) * -2, 1);
+    if (kind !== 'busted' && kind !== 'kevin' && player.ch.state === 'ok' && !player.vehicle) player.ch.knockDown(Math.sin(player.yaw) * -2, Math.cos(player.yaw) * -2, 1);
     if (G.post) { state.savedSat = G.post.params.sat; }
   }
   function respawn() {
@@ -101,6 +108,27 @@ export async function create(G, { input, world, fx, quality }) {
     if (G.post) { G.post.params.sat = state.savedSat ?? G.ART.grade.sat; G.post.resetAdaptation?.(); }
     state.mode = 'playing'; state.timeScale = 1;
     if (!mission.done) mission.start();
+  }
+
+  // ---------------------------------------------------------------- the cordon
+  // KEVIN's lockdown: the player (on foot, swimming, in a car or at the ferry's helm) cannot leave the playable area.
+  // The barricades, fences and buoys at the edge are solid or visible; this is the rule behind them. Whatever the player
+  // is moving is put back to its last position inside and loses the outward part of its velocity (a small bounce).
+  const KEVIN_NO = ['Road closed. I closed it. You\'re welcome.', 'Nope. That way is mine now.', 'Turn around, meat. The Zoo is the other way.', 'I locked that road with my mind. And a firmware update.', 'Access denied. Have you tried the ferry?'];
+  let lastIn = null, noT = -99, noI = 0;
+  function holdInZone() {
+    const v = player.vehicle, e = v || player;
+    if (inZone(e.x, e.z)) { lastIn = [e.x, e.z]; return; }
+    if (!lastIn) return;
+    // outward normal of the nearest zone edge
+    let best = 1e9, nx = 0, nz = 0;
+    for (let i = 0; i < ZONE.length; i++) { const a = ZONE[i], b = ZONE[(i + 1) % ZONE.length], vx = b[0] - a[0], vz = b[1] - a[1], l2 = vx * vx + vz * vz;
+      const t = Math.max(0, Math.min(1, ((e.x - a[0]) * vx + (e.z - a[1]) * vz) / l2)), cx = a[0] + vx * t, cz = a[1] + vz * t, d = Math.hypot(e.x - cx, e.z - cz);
+      if (d < best) { best = d; nx = (e.x - cx) / (d || 1); nz = (e.z - cz) / (d || 1); } }
+    e.x = lastIn[0]; e.z = lastIn[1];
+    if (v) { const vn = v.vx * nx + v.vz * nz; if (vn > 0) { v.vx -= vn * nx * 1.5; v.vz -= vn * nz * 1.5; } player.x = v.x; player.z = v.z;
+      if (vn > 4) { audio.play('impact_metal', { pos: [v.x, 1, v.z], gain: Math.min(1, vn / 8) }); G.emit('fx:shake', Math.min(1, vn / 10)); } }
+    if (G.t - noT > 9 && state.mode === 'playing') { noT = G.t; hud.message('KEVIN', KEVIN_NO[noI++ % KEVIN_NO.length], '🔥'); }
   }
 
   // ---------------------------------------------------------------- vehicles
@@ -378,6 +406,7 @@ export async function create(G, { input, world, fx, quality }) {
     if (ferry.driver !== player) { ferry.throttle *= 0.98; }
     // ferry vs piers/peds pushes are cheap: skip; traffic, people, police, mission
     traffic.update(dt); updateCalls(dt);
+    holdInZone();
     parkedRows?.update?.(dt, G.camera.position);
     // lock-on marker over whoever a punch would hit; cash pickups bob and pay out when walked over
     { const C = player.combat; const t = !player.vehicle && (C.target || (C.guardT > 0 ? player.lockQuery(input.move.length() > 0.2 ? player.moveYaw : player.yaw) : null));

@@ -13,6 +13,7 @@ import * as Towers from './towers.js';
 import * as Landmarks from './landmarks.js';
 import * as Street from './streetlife.js';
 import * as Mends from './mends.js';
+import * as Cordon from './cordon.js';
 import * as Props from './props.js';
 import { heightAt, isLand, PLACES } from '../../map.js';
 
@@ -91,6 +92,8 @@ export function create(G, { mats }) {
   root.add(street.group);
   const mends = Mends.create(G, { awnings: street.awnings, footprints: towers.footprints, colliders: lm.colliders, lamps: lm.lamps });
   root.add(mends.group);
+  const cordon = Cordon.create(G, { footprints: towers.footprints, colliders: lm.colliders });
+  root.add(cordon.group);
   // overhead cover (shop awnings, verandahs, canopies): a police helicopter cannot see a suspect standing under it
   const coverGrid = new Map(), CC = 24;
   for (const a of street.awnings || []) mends.covers.push([a.mx + a.nx * a.depth / 2, a.mz + a.nz * a.depth / 2, -a.nz, a.nx, a.W / 2, a.depth / 2]);

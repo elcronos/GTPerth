@@ -23,7 +23,8 @@ skyline, Kings Park escarpment, The Narrows and the South Perth foreshore at lat
 - Cars: jack any car (RHD, left-hand traffic), arcade physics with handbrake drift; hit pedestrians (fling + sprawl).
 - Ferry: buoyant catamaran physics, thrust/rudder/bow thrusters, wake; shore collisions; hull health.
 - Wanted 0-5: witnesses, police LOS search (stars blink), patrol cars ram, officers chase/arrest/shoot, Water Police launch.
-- Mission THE ZOO RUN: go to EQ Jetty → hijack ferry (2★, livestream) → berth at Mends St (< 15 km/h) → $50,000.
+- Mission THE ZOO RUN (4:00 clock): KEVIN, a rogue BBQ AI, will set every BBQ on Earth to MAXIMUM; the kill switch is in your esky and his server is at Perth Zoo. EQ Jetty → hijack ferry (2★, livestream; 3★ + helicopter halfway) → Mends St Jetty (+20 s) → steal a car → Perth Zoo gates → WORLD SAVED, $50,000 + $250/s left. Out of time → KEVIN WINS.
+- Playable area: KEVIN's cordon (src/zone.js): EQ precinct, Perth Water between the jetties, South Perth from Mends St to the Zoo. ROAD CLOSED barricades, fencing and buoys at the edge.
 - Lose: WASTED (health 0 or ferry destroyed) / BUSTED → respawn at The Landing, mission restarts. Free roam after.
 
 ## Verification
